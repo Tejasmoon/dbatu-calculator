@@ -9210,11 +9210,26 @@ function paintGradeReport(ctx,pageWidth,pageHeight,model){
  ctx.fillText('(Affiliated to Dr. Babasaheb Ambedkar Technological University, Lonere)',384,182,628);ctx.textAlign='left';
  center('PROVISIONAL SEMESTER GRADE SHEET',384,222,17,true);
  const x=80;let y=262;for(const [label,value] of model.info){font(15);ctx.fillText(label.toUpperCase(),x,y);font(15,true);ctx.fillText(':',232,y);const lines=safeWrap(ctx,String(value),440);lines.forEach((v,i)=>ctx.fillText(v,243,y+i*17));y+=Math.max(28,lines.length*17+9)}
- const w=[132,348,66,62],n=Math.max(9,model.subjects.length),top=Math.max(y+6,464),rh=Math.min(30,(755-top-30)/n);if(rh<17)throw Error(REPORT_TOO_TALL);
+ const w=[132,348,66,62],n=Math.max(9,model.subjects.length),top=Math.max(y+6,464);
+ font(14);
+ const linesByRow=Array.from({length:n},(_,i)=>safeWrap(ctx,(model.subjects[i]?.name||'').toUpperCase(),w[1]-14));
+ const leading=16,extra=linesByRow.reduce((sum,lines)=>sum+(lines.length-1)*leading,0);
+ const rh=Math.min(30,(755-top-30-extra)/n);
+ if(rh<17)throw Error(REPORT_TOO_TALL);
  function cell(v,x,y,w,h,bold=false,size=14,left=false){ctx.rect(x,y,w,h);font(size,bold);while(ctx.measureText(String(v)).width>(left?w-14:w-8)&&size>8)font(--size,bold);ctx.textAlign=left?'left':'center';ctx.fillText(String(v),left?x+7:x+w/2,y+h/2+size*.34,left?w-14:w-6);ctx.textAlign='left'}
  ctx.beginPath();ctx.strokeStyle='#333333';ctx.lineWidth=.75*pt;let xx=x;['SUBJECT CODE','SUBJECT NAME','CREDIT','GRADE'].forEach((v,i)=>{cell(v,xx,top,w[i],29,true,14,false);xx+=w[i]});
- for(let i=0;i<n;i++){const r=model.subjects[i];xx=x;[r?.code||'',r?.name?.toUpperCase()||'',r?.credits??'',r?.grade||''].forEach((v,j)=>{cell(v,xx,top+29+i*rh,w[j],rh,false,14,j<2);xx+=w[j]})}
- y=top+29+n*rh+22;const widths=[108,148,86,82,135,49];cell('CURRENT SEMESTER PERFORMANCE',x,y,342,20,true);cell('CUMULATIVE PERFORMANCE',422,y,266,20,true);xx=x;['CREDITS','GRADE POINTS','SGPA','CREDITS','GRADE POINTS','CGPA'].forEach((v,i)=>{cell(v,xx,y+20,widths[i],19,false,13);cell(model.performance[i],xx,y+39,widths[i],20,false,14);xx+=widths[i]});
+ y=top+29;
+ for(let i=0;i<n;i++){
+   const r=model.subjects[i],lines=linesByRow[i],height=rh+leading*(lines.length-1);
+   cell(r?.code||'',x,y,w[0],height,false,14,true);
+   ctx.rect(x+w[0],y,w[1],height);
+   font(14);ctx.textAlign='left';
+   lines.forEach((line,k)=>ctx.fillText(line,x+w[0]+7,y+rh/2+14*.34+k*leading));
+   cell(r?.credits??'',x+w[0]+w[1],y,w[2],height);
+   cell(r?.grade||'',x+w[0]+w[1]+w[2],y,w[3],height);
+   y+=height;
+ }
+ y+=22;const widths=[108,148,86,82,135,49];cell('CURRENT SEMESTER PERFORMANCE',x,y,342,20,true);cell('CUMULATIVE PERFORMANCE',422,y,266,20,true);xx=x;['CREDITS','GRADE POINTS','SGPA','CREDITS','GRADE POINTS','CGPA'].forEach((v,i)=>{cell(v,xx,y+20,widths[i],19,false,13);cell(model.performance[i],xx,y+39,widths[i],20,false,14);xx+=widths[i]});
  ctx.stroke();ctx.beginPath();font(14,true,true);ctx.fillText('Note:--',x,y+100);
  const noteOffset=ctx.measureText('Note:-- ').width;
  font(14,false,true);let noteLine='',noteIndent=noteOffset,noteY=y+100;
