@@ -3052,12 +3052,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       <div class="warn-badge" aria-hidden="true">!</div>
       <h2 id="pdf-verify-title">Verify your grades</h2>
       <div id="pdf-verify-desc">
-        <p class="pdf-verify-text">Before downloading the PDF, you must verify <b>all your grades</b> with your official results.</p>
+        <p class="pdf-verify-text">Before downloading the PDF, check <b>all your grades, SGPA and CGPA</b> against your official results.</p>
+        <p class="pdf-verify-text">If anything on this website is wrong, <strong>contact the college for correction.</strong></p>
         <p class="pdf-verify-text">If any grade is incorrect, <strong>we will not be responsible for your loss.</strong></p>
       </div>
       <label class="pdf-verify-check" for="pdf-verify-checkbox">
         <input type="checkbox" id="pdf-verify-checkbox" />
-        <span id="pdf-verify-label">I have checked all the grades from Semester 1 to Semester 1.</span>
+        <span id="pdf-verify-label">I have checked all the grades, SGPA and CGPA from Semester 1 to Semester 1.</span>
       </label>
       <div class="warn-actions">
         <button class="report-action-secondary" id="pdf-verify-cancel" type="button">Cancel</button>
@@ -3098,8 +3099,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (pending) finish(false);
 
       label.textContent = fromSemester === semester
-        ? "I have checked all the grades of Semester " + semester + "."
-        : "I have checked all the grades from Semester " + fromSemester + " to Semester " + semester + ".";
+        ? "I have checked all the grades, SGPA and CGPA of Semester " + semester + "."
+        : "I have checked all the grades, SGPA and CGPA from Semester " + fromSemester + " to Semester " + semester + ".";
       checkbox.checked = false;
       accept.disabled = true;
 
