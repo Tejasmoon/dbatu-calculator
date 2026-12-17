@@ -297,6 +297,22 @@
       overflow: hidden;
       transition: border-color .15s, background-color .15s, color .15s;
     }
+    /* Locked until pressed and held (long press): no caret, no text selection / iOS callout. */
+    .edit-field[readonly] {
+      cursor: default;
+      caret-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .edit-field[readonly]:focus { border-color: transparent; background: transparent; box-shadow: none; }
+    .edit-field[readonly]:focus-visible { border-color: #9ca3af; box-shadow: 0 0 0 3px rgba(17,24,39,.06); }
+    .edit-field[readonly].is-edited:focus { border-color: transparent; background: transparent; box-shadow: none; }
+    .edit-field.is-pressing { background: #eef2f7 !important; border-color: #cbd5e1 !important; transition: background-color .45s, border-color .45s; }
+    .edit-field.just-unlocked { animation: edit-unlock .35s ease-out; }
+    @keyframes edit-unlock { 0% { box-shadow: 0 0 0 0 rgba(17,24,39,.25); } 100% { box-shadow: 0 0 0 6px rgba(17,24,39,0); } }
+    @media (prefers-reduced-motion: reduce) { .edit-field.just-unlocked { animation: none; } }
     .edit-field.code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; color: #374151; }
     .edit-field.subject { font-weight: 620; width: calc(100% + 16px); }
     td .edit-field.code { width: calc(100% + 16px); }
@@ -3903,7 +3919,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Code, name and credits are editable; anything changed from the syllabus is shown in red.
       // Subjects are listed in subject-code order; removed and added subjects are shown in red.
       const editAttrs = (field, index, edited, base) => `data-field="${field}" data-subject-index="${index}" data-row="b${index}"` +
-        ` title="${edited ? `Changed. Original: ${escapeHtml(String(base))} (clear the box to restore it)` : "Click to edit"}"`;
+        ` title="${edited ? `Changed. Original: ${escapeHtml(String(base))} (press and hold to edit; clear the box to restore it)` : "Press and hold to edit"}"`;
       const codeInput = (index, eff) => `
               <input class="edit-field edit-code code code-cell-${index}${eff.changed.code ? " is-edited" : ""}" type="text"
                      value="${escapeHtml(eff.code)}" maxlength="20" spellcheck="false" autocomplete="off" autocapitalize="characters"
@@ -4036,7 +4052,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           <div>
             <h2 class="semester-title">${getScheme().label} · Semester ${semester.id}</h2>
             <div class="semester-meta" id="semester-meta">${totalCredits} GPA credits · ${gradableCount} graded subjects</div>
-            <div class="edit-hint">You can edit a subject's code, name and credits, remove a subject or add one. Changes show in <span class="edit-hint-red">red</span>; clear a box to restore the original.</div>
+            <div class="edit-hint">Press and hold a subject's code, name or credits to edit it. You can also remove a subject or add one. Changes show in <span class="edit-hint-red">red</span>; clear a box to restore the original.</div>
           </div>
           <button class="reset-btn" id="reset-semester" type="button">Reset</button>
         </div>
@@ -4230,6 +4246,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       document.querySelectorAll("#semester-view .edit-field").forEach(field => {
         if (field.dataset.addedId) wireAddedField(field, schemeKey, semester);
         else wireEditField(field, schemeKey, semester);
+        applyEditLock(field);
       });
 
       // Remove / restore a syllabus subject, delete an added one.
@@ -4261,6 +4278,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const list = all[semester.id] || (all[semester.id] = []);
         const id = nextAddedId(schemeKey);
         list.push({ id, code: "", name: "", credits: null, grade: "" });
+        editUnlocked = { row: `a${id}`, field: "*" };
         render();
         refreshSubmitState();
         const box = document.querySelector(`#semester-view .edit-code[data-row="a${id}"]`);
@@ -4347,6 +4365,118 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
     }
 
+    // ---- Press and hold to edit subject code / name / credits ---------------------
+    // The boxes are read-only; a long press (or Enter / F2 on the keyboard) unlocks one box
+    // until focus leaves it. A box of a just-added subject starts unlocked.
+    const LONG_PRESS_MS = 450;
+    var editUnlocked = null;            // { row, field } ("*" = every box of that row)
+    let pressState = null;
+    let lastEditHintAt = 0;
+
+    function editMatches(field) {
+      return Boolean(editUnlocked) && field.dataset.row === editUnlocked.row &&
+        (editUnlocked.field === "*" || field.dataset.field === editUnlocked.field);
+    }
+
+    function applyEditLock(field) {
+      if (editMatches(field)) field.removeAttribute("readonly");
+      else field.setAttribute("readonly", "");
+    }
+
+    function unlockEditField(field) {
+      editUnlocked = { row: field.dataset.row, field: field.dataset.field };
+      document.querySelectorAll("#semester-view .edit-field").forEach(applyEditLock);
+      field.classList.remove("is-pressing");
+      field.classList.remove("just-unlocked");
+      void field.offsetWidth;
+      field.classList.add("just-unlocked");
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch { /* not allowed */ } }
+    }
+
+    function focusUnlocked(field) {
+      field.focus({ preventScroll: true });
+      const end = field.value.length;
+      try { field.setSelectionRange(end, end); } catch { /* not a text box */ }
+    }
+
+    function cancelPress() {
+      if (!pressState) return;
+      clearTimeout(pressState.timer);
+      pressState.field.classList.remove("is-pressing");
+      pressState = null;
+    }
+
+    function showEditHint() {
+      if (Date.now() - lastEditHintAt < 3500) return;
+      lastEditHintAt = Date.now();
+      showSnackbar("Press and hold to edit.", false, 2200);
+    }
+
+    document.addEventListener("pointerdown", event => {
+      const field = event.target.closest && event.target.closest("#semester-view .edit-field");
+      if (!field || !field.hasAttribute("readonly") || (event.pointerType === "mouse" && event.button !== 0)) return;
+      cancelPress();
+      field.classList.add("is-pressing");
+      pressState = {
+        field, x: event.clientX, y: event.clientY, fired: false, pointerId: event.pointerId,
+        timer: setTimeout(() => {
+          if (!pressState || pressState.field !== field) return;
+          pressState.fired = true;
+          unlockEditField(field);
+          if (event.pointerType === "mouse") { focusUnlocked(field); pressState = null; }
+        }, LONG_PRESS_MS)
+      };
+    });
+    document.addEventListener("pointermove", event => {
+      if (pressState && !pressState.fired &&
+          Math.hypot(event.clientX - pressState.x, event.clientY - pressState.y) > 10) cancelPress();
+    }, { passive: true });
+    document.addEventListener("pointercancel", event => {
+      if (pressState && pressState.fired) { const field = pressState.field; pressState = null; focusUnlocked(field); return; }
+      cancelPress();
+    });
+    document.addEventListener("pointerup", () => {
+      if (!pressState) return;
+      const { field, fired } = pressState;
+      if (fired) {
+        pressState = null;
+        focusUnlocked(field);       // inside the touch gesture, so phones open the keyboard
+      } else {
+        cancelPress();
+        showEditHint();
+      }
+    });
+    // A long press must not open the browser's menu (copy / paste / look up) on a locked box.
+    document.addEventListener("contextmenu", event => {
+      const field = event.target.closest && event.target.closest("#semester-view .edit-field");
+      if (field && (field.hasAttribute("readonly") || (pressState && pressState.field === field))) event.preventDefault();
+    });
+    // Keyboard: Enter or F2 on a locked box unlocks it.
+    document.addEventListener("keydown", event => {
+      const field = event.target.closest && event.target.closest("#semester-view .edit-field");
+      if (!field || !field.hasAttribute("readonly")) return;
+      if (event.key === "Enter" || event.key === "F2") {
+        event.preventDefault();
+        unlockEditField(field);
+        focusUnlocked(field);
+      } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        showEditHint();
+      }
+    });
+    // Leaving the box locks it again (moving between boxes of a just-added subject keeps them open).
+    document.addEventListener("focusout", event => {
+      const field = event.target.closest && event.target.closest("#semester-view .edit-field");
+      if (!field || !editUnlocked || !editMatches(field)) return;
+      const next = event.relatedTarget;
+      if (next && next.closest && next.closest("#semester-view .edit-field") && editMatches(next)) return;
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (active && active.closest && active.closest("#semester-view .edit-field") && editMatches(active)) return;
+        editUnlocked = null;
+        document.querySelectorAll("#semester-view .edit-field").forEach(applyEditLock);
+      }, 0);
+    });
+
     // ---- Editable subject code / name / credits ------------------------------------
     function autoGrow(textarea) {
       textarea.style.height = "auto";
@@ -4374,7 +4504,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     function markEdited(field, edited, original) {
       field.classList.toggle("is-edited", edited);
-      field.title = edited ? `Changed. Original: ${original} (clear the box to restore it)` : "Click to edit";
+      field.title = edited ? `Changed. Original: ${original} (press and hold to edit; clear the box to restore it)` : "Press and hold to edit";
     }
 
     function refreshAuditNote(schemeKey, semester, index) {
