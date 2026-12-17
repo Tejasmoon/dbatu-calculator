@@ -2418,6 +2418,72 @@
       button.is-loading::before { animation: none !important; }
     }
 
+    /* ===== Save to college: sticky bar at the bottom of the calculator ===== */
+    .cloud-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: rgba(255, 255, 255, .97);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
+    }
+    .cloud-status {
+      flex: 1 1 260px;
+      min-width: 0;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .cloud-bar[data-tone="ok"] .cloud-status { color: #067647; }
+    .cloud-bar[data-tone="warn"] .cloud-status { color: #b54708; }
+    .cloud-bar[data-tone="busy"] .cloud-status { color: var(--accent); }
+    .cloud-bar[data-tone="error"] .cloud-status,
+    .cloud-bar[data-tone="locked"] .cloud-status { color: var(--danger); }
+    .cloud-bar[data-tone="locked"] { border-color: #fda29b; background: #fff8f7; }
+    .cloud-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+    .cloud-btn { min-width: 92px; }
+    .cloud-btn:disabled { opacity: .55; cursor: not-allowed; }
+    @media (max-width: 600px) {
+      .cloud-actions { width: 100%; }
+      .cloud-actions .cloud-btn { flex: 1 1 0; }
+    }
+    /* Keep messages above the bar while the calculator is shown. */
+    body:has(#calc-view:not([hidden])) .snackbar { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    @media (max-width: 600px) {
+      body:has(#calc-view:not([hidden])) .snackbar { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media print { .cloud-bar { display: none !important; } }
+    .history-dialog { width: min(620px, 100%); }
+    .history-item { align-items: center; gap: 12px; padding: 10px 12px; }
+    .history-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+    .history-open { flex: 0 0 auto; min-width: 72px; }
+    .history-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 650;
+      vertical-align: middle;
+    }
+    .history-tag.is-current { background: #ecfdf3; border-color: #a6e9c1; color: #067647; }
+    .history-tag.is-branch { background: #fff6ed; border-color: #fdcf9e; color: #b54708; }
+    .cloud-dialog-actions { gap: 8px; flex-wrap: wrap; }
+    .cloud-dialog-overlay { z-index: 3100; }
+
     /* Snackbar notification (submit + shared-link messages). */
     .snackbar {
       position: fixed;
@@ -2588,7 +2654,6 @@
 
     .report-dialog-footer { gap: 8px; }
     .report-controls > .report-submit-status:first-child { margin-top: 0 !important; }
-    .report-dialog-footer #report-save-student { margin-right: auto; }
 
     .store-dialog { width: min(520px, 100%); }
 
@@ -2970,12 +3035,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       <nav class="semester-tabs" id="semester-tabs" aria-label="Semester navigation"></nav>
       <div class="share-area">
         <button class="report-open-btn" id="open-grade-report" type="button">Provisional Marksheet</button>
-        <button class="report-open-btn store-btn" id="save-student" type="button"
-                title="Save this student's details on this device">Save to Device</button>
         <button class="report-open-btn store-btn" id="load-student" type="button"
-                title="Open details saved on this device">Load from Device</button>
-        <button class="share-btn" id="copy-share-link" type="button">Copy Link</button>
-        <button class="share-btn" id="submit-share-link" type="button">Submit to College</button>
+                title="Open details saved on this device (saved automatically)">Load from Device</button>
       </div>
     </div>
 
@@ -3002,7 +3063,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             </div>
 
             <div class="report-dialog-footer">
-              <button class="report-action-secondary" id="report-save-student" type="button">Save details</button>
               <button class="report-action-secondary" id="report-footer-close" type="button">Close</button>
             </div>
 
@@ -3104,6 +3164,15 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               </article>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Save to college: always visible at the bottom of the calculator -->
+    <div class="cloud-bar" id="cloud-bar" role="region" aria-label="Save to college">
+      <p class="cloud-status" id="cloud-status" aria-live="polite"></p>
+      <div class="cloud-actions">
+        <button class="report-action-secondary cloud-btn" id="cloud-history" type="button">History</button>
+        <button class="report-action-primary cloud-btn" id="cloud-save" type="button">Save</button>
       </div>
     </div>
 
@@ -3266,6 +3335,36 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         <button class="report-action-secondary" id="student-popup-secondary" type="button">Skip</button>
         <button class="report-action-primary" id="student-popup-primary" type="button">Continue</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Version history of the PRN (saved at the college) -->
+  <div class="warn-overlay store-overlay" id="history-dialog" aria-hidden="true" hidden>
+    <div class="warn-dialog store-dialog history-dialog" role="dialog" aria-modal="true"
+         aria-labelledby="history-dialog-title" aria-describedby="history-intro">
+      <div class="store-head">
+        <h2 id="history-dialog-title">Version history</h2>
+        <button class="report-close-icon" id="history-close" type="button" aria-label="Close" title="Close">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <p class="warn-intro" id="history-intro"></p>
+      <ul class="store-list history-list" id="history-list"></ul>
+      <div class="store-footer">
+        <button class="report-action-secondary" id="history-cancel" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Questions while saving / loading (saved results found, saved elsewhere, ...) -->
+  <div class="warn-overlay store-overlay cloud-dialog-overlay" id="cloud-dialog" aria-hidden="true" hidden>
+    <div class="warn-dialog store-dialog" role="alertdialog" aria-modal="true"
+         aria-labelledby="cloud-dialog-title" aria-describedby="cloud-dialog-text">
+      <div class="store-head"><h2 id="cloud-dialog-title"></h2></div>
+      <p class="warn-intro" id="cloud-dialog-text"></p>
+      <div class="store-footer cloud-dialog-actions" id="cloud-dialog-actions"></div>
     </div>
   </div>
 
@@ -3550,8 +3649,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     // Session flags kept only in memory (never in localStorage); a page refresh resets them.
     let downloadWarningAcknowledged = false; // the download warning was accepted this session
-    let lastSubmittedKey = null;             // exact grades + details last submitted to college
-    let submitInFlight = false;              // a submission is being sent right now
 
     function keyFor(semesterId, subjectIndex) {
       return `${semesterId}:${subjectIndex}`;
@@ -4461,7 +4558,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Same badge in the "Overall up to Semester N" box (Semester 3 onward, where CGPA starts).
       const metricBadge = document.getElementById("metric-direct-badge");
       if (metricBadge) metricBadge.hidden = !(directSecondYear && semester.id >= 3);
-      refreshSubmitState(); // a changed grade makes "Submit to College" available again
+      refreshSubmitState(); // updates the "Save to college" bar and the automatic save on this device
 
       setAnimatedText("summary-sem-credits", result.credits);
       setAnimatedText("grade-progress", `${result.entered} of ${result.total} valid grades entered`);
@@ -6003,7 +6100,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // (Examinations are restored per semester by applyShareState.)
     function applyShareDetails(details) {
       if (!details) return;
-      document.getElementById("report-prn").value = details.prn || "";
+      document.getElementById("report-prn").value = normalizePrn(details.prn);
       document.getElementById("report-student-name").value = details.name || "";
       // details.year (from older links) is ignored: Year now follows the semester.
       ["report-prn", "report-student-name"].forEach(id => {
@@ -8620,19 +8717,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       else closeGradeReport();
     });
 
-    const shareButton = document.getElementById("copy-share-link");
-    // ---- Google Form logging -------------------------------------------------
-    // Paste the values printed by the Apps Script (Executions log) here.
-    const GOOGLE_FORM_CONFIG = {
-      actionUrl: "https://docs.google.com/forms/d/e/1FAIpQLSf2tO2pD7kvaAaTgxW4OLga1ABQh-UfN75BQ6ny_z0RSntMxw/formResponse",
-      fields: {
-        prn: "entry.1023688317",
-        name: "entry.1856028964",
-        link: "entry.1583598263"
-      }
-    };
-
-
     // True once the user has entered any grade, examination or student detail
     // (typed, or loaded from a shared link).
     function hasUserInput() {
@@ -8647,26 +8731,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
       return anyGrade || anyExam || anyDetail;
     }
-
-    async function logShareToGoogleForm(shareUrl, prn, name) {
-      const cfg = GOOGLE_FORM_CONFIG;
-      const body = new URLSearchParams();
-      body.append(cfg.fields.prn, prn);
-      body.append(cfg.fields.name, name);
-      body.append(cfg.fields.link, shareUrl);
-
-      // Google Forms doesn't send CORS headers, so the response is opaque;
-      // "no-cors" still delivers the submission.
-      await fetchWithTimeout(cfg.actionUrl, {
-        method: "POST",
-        mode: "no-cors",
-        keepalive: true,
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: body.toString()
-      });
-    }
-
-    const submitButton = document.getElementById("submit-share-link");
 
     // ---- Submission checks ---------------------------------------------------------
     // Every semester that has at least one grade (in any scheme) must have ALL its grades.
@@ -8739,189 +8803,736 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return true;
     }
 
-    // ---- Submitting to the college -------------------------------------------------
-    // What counts as "the same submission": every grade, every elective choice, every
-    // semester's Examination, and the PRN / Name. The open tab or semester does not count.
-    // Kept only in memory (lastSubmittedKey), so a page refresh forgets it.
-    function submissionStateKey() {
-      return shareSignatureOf(state, currentShareDetails())
+    // =====================================================================
+    // SAVE TO COLLEGE (Google Sheet through the Apps Script web app)
+    // and AUTOMATIC SAVE ON THIS DEVICE (after every change)
+    // ---------------------------------------------------------------------
+    // Every Save creates a new version for the PRN. Opening an older version from
+    // History and saving it makes a new version based on it; nothing is ever deleted.
+    // A PRN locked by the college (Lock = 1 in the Sheet) is refused by the server.
+    // =====================================================================
+
+    // Paste the Web app URL of the deployed Apps Script here (Deploy > Manage deployments).
+    const CLOUD_CONFIG = {
+      url: "https://script.google.com/macros/s/AKfycbwoye8E-yflsaBwKifGxYHKkcVwo4UB12xbqaPOKNnnfchsAFK0vYdNEVHuQ3zTEQdI/exec"
+    };
+
+    function cloudUrl() {
+      return String(window.__CLOUD_URL_OVERRIDE__ || CLOUD_CONFIG.url || "").trim();
+    }
+
+    function cloudConfigured() {
+      const url = cloudUrl();
+      return /^https?:\/\/\S+$/.test(url) && !url.includes("PASTE_");
+    }
+
+    // PRN: uppercase; only the letter T and the digits 0-9 are kept.
+    function normalizePrn(value) {
+      return String(value || "").toUpperCase().replace(/[^T0-9]/g, "");
+    }
+
+    // `var`: these are read by refreshSubmitState(), which can run before this point.
+    var cloud = {
+      prn: "",          // PRN the fields below belong to
+      known: false,     // the server has answered for this PRN
+      version: 0,       // current version on the server (0 = never saved)
+      versions: 0,      // how many versions exist
+      savedAt: "",
+      locked: false,
+      savedSig: null,   // fingerprint of the current saved version (null = not known)
+      viewing: 0,       // an older version opened from History (0 = none)
+      busy: "",         // "saving" | "loading" | ""
+      offline: false
+    };
+    var cloudCheckSeq = 0;
+    var cloudOpenedOnce = false;
+
+    // What counts as a change: grades, electives, examinations, subject edits / additions /
+    // removals, PRN and name. The open semester tab does not count.
+    function signatureFor(target, details) {
+      return shareSignatureOf(target, details)
         .split("\n")
         .filter(line => !line.startsWith("A:") && !line.startsWith("S:"))
         .join("\n");
     }
 
-    function isCurrentStateSubmitted() {
-      return lastSubmittedKey !== null && lastSubmittedKey === submissionStateKey();
+    function cloudSignature() {
+      return signatureFor(state, currentShareDetails());
     }
 
-    // The button shows "Submitted to College" only after the student pressed it themselves;
-    // a download's quiet submission does not change the button.
-    let manualSubmittedKey = null;
-    let manualSubmitting = false;
-    function isManuallySubmitted() {
-      return isCurrentStateSubmitted() && manualSubmittedKey === lastSubmittedKey;
+    // Fingerprint of saved data (decoded into a scratch copy, the page is not touched).
+    function signatureForData(data, name, prn) {
+      const decoded = decodeShareState(data);
+      if (!decoded) return null;
+      const scratch = blankSchemeState();
+      if (!applyShareState(decoded, scratch)) return null;
+      return signatureFor(scratch, { exam: "", prn, name: cleanText(name), year: "" });
     }
 
-    // Updates the Submit button and the status line in the download dialog.
-    function refreshSubmitState() {
-      const button = document.getElementById("submit-share-link");
-      const submitted = isManuallySubmitted();
-      if (button) {
-        button.disabled = submitInFlight || submitted;
-        button.classList.toggle("is-submitted", submitted && !submitInFlight);
-        const state = submitInFlight && manualSubmitting ? "sending" : submitted ? "done" : "idle";
-        if (button.dataset.state !== state) {
-          button.dataset.state = state;
-          button.innerHTML = state === "sending"
-            ? "Submitting…"
-            : state === "done"
-              ? '<svg class="submit-check" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">' +
-                '<path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-                'stroke-linecap="round" stroke-linejoin="round"/></svg><span>Submitted to College</span>'
-              : "Submit to College";
+    // Grades / subjects / examinations entered (name and PRN alone do not count).
+    function hasResultInput() {
+      const any = obj => Object.values(obj || {}).some(inner =>
+        Object.values(inner || {}).some(value => Array.isArray(value) ? value.length > 0 : Boolean(value)));
+      return any(state.grades) || any(state.added) || any(state.removed) || any(state.edits) ||
+        any(state.exams) || any(state.selections);
+    }
+
+    function cloudWhen(savedAt) {
+      const time = Date.parse(savedAt || "");
+      return Number.isFinite(time) ? formatSavedAt(time) : "";
+    }
+
+    // One readable row per subject, for the college's Subjects sheet.
+    function cloudRows() {
+      const out = [];
+      SCHEME_KEYS.forEach(schemeKey => CURRICULA[schemeKey].semesters.forEach(semester => {
+        const exam = getSemesterExam(schemeKey, semester.id);
+        const rows = semesterRows(schemeKey, semester);
+        const touched = !isSemesterBlank(schemeKey, semester) || Boolean(exam) ||
+          rows.some(row => row.kind === "added" || row.removed);
+        if (!touched) return;
+        rows.forEach(row => {
+          let source = "syllabus";
+          if (row.kind === "added") source = "added";
+          else if (row.removed) source = "removed";
+          else {
+            const base = baseSubject(row.subject, selectedElectiveIndex(schemeKey, semester.id, row.index));
+            if (base && (base.code !== row.code || base.name !== row.name || base.credits !== row.credits)) source = "edited";
+          }
+          out.push({
+            sem: semester.id, exam, code: row.code || "", name: row.name || "",
+            credits: row.credits, grade: row.grade || "", counted: !row.removed && !row.audit, source
+          });
+        });
+      }));
+      return out;
+    }
+
+    function cloudSummary() {
+      const sgpa = {};
+      let cgpa = null;
+      SCHEME_KEYS.forEach(schemeKey => CURRICULA[schemeKey].semesters.forEach(semester => {
+        const result = semesterState(schemeKey, semester);
+        if (result.sgpa !== null && result.sgpa !== undefined) sgpa[semester.id] = Math.round(result.sgpa * 100) / 100;
+        if (!isSemesterBlank(schemeKey, semester)) {
+          const cumulative = cumulativeState(schemeKey, semester.id);
+          cgpa = cumulative.cgpa !== null ? Math.round(cumulative.cgpa * 100) / 100 : null;
         }
-        button.title = submitted ? "Already submitted. Change a grade or detail to submit again." : "";
+      }));
+      return { cgpa, sgpa };
+    }
+
+    // GET (params) or POST (body). Retries when the server is busy or the network fails.
+    async function cloudRequest(params, body) {
+      const url = new URL(cloudUrl());
+      Object.entries(params || {}).forEach(([key, value]) => url.searchParams.set(key, value));
+      const waits = [0, 1500, 4000];
+      let lastError = null;
+      for (const wait of waits) {
+        if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+        try {
+          const response = await fetchWithTimeout(url.toString(), body
+            ? { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }
+            : { method: "GET" });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          if (result && result.error === "busy") { lastError = new Error("busy"); continue; }
+          cloud.offline = false;
+          return result || {};
+        } catch (error) {
+          lastError = error;
+        }
       }
+      cloud.offline = true;
+      throw lastError || new Error("network");
+    }
+
+    function cloudErrorMessage(error) {
+      return {
+        bad_prn: "The PRN can only contain the letter T and the digits 0-9.",
+        bad_name: "Enter your name before saving.",
+        bad_data: "These results could not be saved (too large or damaged).",
+        not_found: "That version was not found.",
+        server_error: "The college server had a problem. Please try again in a minute."
+      }[error] || "Could not save to the college. Please try again.";
+    }
+
+    // Puts saved data on the page (same as opening a link or a device save).
+    function applyCloudData(data, name, prn) {
+      const decoded = decodeShareState(data);
+      if (!decoded || !applyShareState(decoded)) return false;
+      examUi.clear();
+      render();
+      const details = decoded.details || {};
+      applyShareDetails({ ...details, prn, name: cleanText(name) || details.name || "" });
+      clearShareParamFromUrl();
+      return true;
+    }
+
+    // Asks the server about the PRN on the page. If it has saved results that differ from the
+    // page: locked -> loaded; nothing entered yet -> loaded; otherwise the student chooses.
+    // Returns "skip" | "offline" | "error" | "stale" | "none" | "same" | "keep" | "loaded".
+    async function cloudCheckPrn() {
+      const { prn } = currentShareDetails();
+      if (!cloudConfigured() || !prn) { updateCloudBar(); return "skip"; }
+      const previous = cloud.prn === prn ? { version: cloud.version } : null;
+      if (cloud.prn !== prn) {
+        Object.assign(cloud, { prn, known: false, version: 0, versions: 0, savedAt: "", locked: false, savedSig: null, viewing: 0 });
+      }
+      const seq = ++cloudCheckSeq;
+      cloud.busy = "loading";
+      updateCloudBar();
+      let result;
+      try {
+        result = await cloudRequest({ action: "load", prn });
+      } catch {
+        if (seq === cloudCheckSeq) { cloud.busy = ""; updateCloudBar(); }
+        return "offline";
+      }
+      if (seq !== cloudCheckSeq || currentShareDetails().prn !== prn) return "stale";
+      cloud.busy = "";
+      if (!result.ok) { updateCloudBar(); return "error"; }
+
+      const viewing = cloud.viewing;
+      Object.assign(cloud, {
+        known: true, locked: Boolean(result.locked), offline: false,
+        version: result.found ? result.version : 0, versions: result.found ? result.versions : 0,
+        savedAt: result.found ? result.savedAt : "", savedSig: null, viewing: 0
+      });
+      if (!result.found) { updateCloudBar(); scheduleAutosave(); return "none"; }
+
+      const savedSig = signatureForData(result.data, result.name, prn);
+      cloud.savedSig = savedSig;
+      if (savedSig !== null && savedSig === cloudSignature()) { updateCloudBar(); scheduleAutosave(); return "same"; }
+
+      // The page holds unsaved changes made on top of this same version (e.g. after a refresh)
+      // or an older version opened from History: keep them quietly.
+      if (!cloud.locked && previous && previous.version === result.version && hasResultInput()) {
+        cloud.viewing = viewing && viewing !== result.version ? viewing : 0;
+        updateCloudBar();
+        return "keep";
+      }
+
+      let load = cloud.locked || !hasResultInput();
+      if (!load) {
+        updateCloudBar();
+        const when = cloudWhen(result.savedAt);
+        const choice = await cloudAsk({
+          title: "Saved results found",
+          text: `PRN ${prn} already has results saved to the college (version ${result.version}` +
+            `${when ? `, ${when}` : ""}). Load them, or keep what is on this page?`,
+          buttons: [
+            { label: "Keep this page", value: "keep" },
+            { label: "Load saved results", value: "load", primary: true }
+          ]
+        });
+        if (currentShareDetails().prn !== prn) return "stale";
+        load = choice === "load";
+      }
+      if (!load) { updateCloudBar(); scheduleAutosave(); return "keep"; }
+
+      if (!applyCloudData(result.data, result.name, prn)) {
+        showSnackbar("Could not open the saved results.", true, 6000);
+        updateCloudBar();
+        return "error";
+      }
+      cloud.savedSig = cloudSignature();
+      updateCloudBar();
+      scheduleAutosave();
+      showSnackbar(cloud.locked
+        ? `Loaded the results of PRN ${prn}. They are locked by the college.`
+        : `Loaded the saved results of PRN ${prn} (version ${result.version}).`, false, 5000);
+      return "loaded";
+    }
+
+    // Saves the page as a new version. kind: "save" (Save button) or "download".
+    async function cloudSave({ kind = "save", force = false, basedOn = 0 } = {}) {
+      if (!cloudConfigured()) {
+        showSnackbar("Saving to the college is not set up yet.", true, 5000);
+        return false;
+      }
+      if (cloud.busy) {
+        showSnackbar("Please wait a moment.", false, 2500);
+        return false;
+      }
+      const { prn, name } = currentShareDetails();
+      if (!prn || !name) {
+        openStudentPopup("cloudsave");
+        return false;
+      }
+      const invalid = invalidGradeInputs();
+      if (invalid.length) {
+        showSnackbar("Correct or clear the grade marked in red before saving.", true, 6000);
+        invalid[0].focus();
+        replayAnimation(invalid[0], "grade-shake");
+        return false;
+      }
+
+      // First save for this PRN on this page: see what the college already has.
+      if (cloud.prn !== prn || !cloud.known) {
+        const checked = await cloudCheckPrn();
+        if (checked === "loaded" || checked === "stale") return false;
+      }
+      if (cloud.locked) {
+        updateCloudBar();
+        showSnackbar("Locked by the college: these results can't be changed.", true, 7000);
+        return false;
+      }
+
+      const sig = cloudSignature();
+      if (!force && cloud.known && cloud.prn === prn && cloud.savedSig === sig && !cloud.viewing) {
+        if (kind === "save") showSnackbar("Already saved to the college.");
+        return true;
+      }
+
+      let data;
+      try {
+        data = encodeShareState();
+      } catch (error) {
+        console.error(error);
+        showSnackbar("Could not prepare the results for saving.", true, 6000);
+        return false;
+      }
+
+      const payload = {
+        action: "save", prn, name, data, rows: cloudRows(), summary: cloudSummary(),
+        baseVersion: cloud.prn === prn ? cloud.version : 0,
+        basedOn: basedOn || cloud.viewing || cloud.version,
+        kind: cloud.viewing ? "restore" : kind,
+        force
+      };
+      cloud.busy = "saving";
+      updateCloudBar();
+      let result;
+      try {
+        result = await cloudRequest(null, payload);
+      } catch {
+        cloud.busy = "";
+        updateCloudBar();
+        showSnackbar(kind === "download"
+          ? "Can't download yet: the results could not be saved to the college. Check your internet connection and try again."
+          : "Could not save to the college. Check your internet connection and try again. Your work is kept on this device.",
+          true, 8000);
+        return false;
+      }
+      cloud.busy = "";
+
+      if (result.ok) {
+        Object.assign(cloud, {
+          prn, known: true, locked: false, offline: false, viewing: 0, savedSig: sig,
+          version: result.version, versions: result.versions || cloud.versions, savedAt: result.savedAt || cloud.savedAt
+        });
+        updateCloudBar();
+        scheduleAutosave();
+        if (kind === "save") {
+          showSnackbar(result.unchanged ? "Already saved to the college." : `Saved to the college (version ${result.version}).`);
+        }
+        return true;
+      }
+
+      if (result.error === "locked") {
+        Object.assign(cloud, { known: true, locked: true });
+        updateCloudBar();
+        showSnackbar("Locked by the college: these results can't be changed.", true, 7000);
+        return false;
+      }
+
+      if (result.error === "conflict") {
+        updateCloudBar();
+        const head = result.head || {};
+        const when = cloudWhen(head.savedAt);
+        const choice = await cloudAsk({
+          title: "Saved again somewhere else",
+          text: `The results of PRN ${prn} were saved from another device or tab (version ${head.version}` +
+            `${when ? `, ${when}` : ""}) after this page got them. What would you like to do?`,
+          buttons: [
+            { label: "Cancel", value: null },
+            { label: "Load the saved results", value: "load" },
+            { label: "Save mine as a new version", value: "save", primary: true }
+          ]
+        });
+        if (choice === "save") {
+          // Recorded as a branch from the version this page started from.
+          const origin = cloud.viewing || cloud.version;
+          cloud.version = head.version || cloud.version;
+          return cloudSave({ kind, force: true, basedOn: origin });
+        }
+        if (choice === "load") await cloudOpenVersion(0);
+        return false;
+      }
+
+      updateCloudBar();
+      showSnackbar(cloudErrorMessage(result.error), true, 7000);
+      return false;
+    }
+
+    // Opens a version from History (0 = the current one).
+    async function cloudOpenVersion(v) {
+      const { prn } = currentShareDetails();
+      if (!prn) return false;
+      cloud.busy = "loading";
+      updateCloudBar();
+      let result;
+      try {
+        result = v ? await cloudRequest({ action: "version", prn, v }) : await cloudRequest({ action: "load", prn });
+      } catch {
+        cloud.busy = "";
+        updateCloudBar();
+        showSnackbar("Could not reach the college server. Check your internet connection.", true, 6000);
+        return false;
+      }
+      cloud.busy = "";
+      if (!result.ok || (!v && !result.found)) {
+        updateCloudBar();
+        showSnackbar(cloudErrorMessage(result.error || "not_found"), true, 6000);
+        return false;
+      }
+      const current = v ? result.current : result.version;
+      if (!applyCloudData(result.data, result.name, prn)) {
+        updateCloudBar();
+        showSnackbar("Could not open that version.", true, 6000);
+        return false;
+      }
+      const isCurrent = !v || v === current;
+      Object.assign(cloud, {
+        prn, known: true, locked: Boolean(result.locked), version: current,
+        viewing: isCurrent ? 0 : v,
+        savedSig: isCurrent ? cloudSignature() : cloud.savedSig
+      });
+      updateCloudBar();
+      scheduleAutosave();
+      showSnackbar(isCurrent
+        ? `Opened the current version (${current}).`
+        : `Opened version ${v}. Save to make it the current version.`, false, 5000);
+      return true;
+    }
+
+    // ---- The sticky bar at the bottom of the calculator ---------------------------
+    function updateCloudBar() {
+      const bar = document.getElementById("cloud-bar");
+      if (!bar || !cloud) return;
+      const status = document.getElementById("cloud-status");
+      const save = document.getElementById("cloud-save");
+      const history = document.getElementById("cloud-history");
+      const { prn, name } = currentShareDetails();
+      const samePrn = Boolean(prn) && cloud.prn === prn;
+      const dirty = !samePrn || !cloud.known || cloud.savedSig === null || cloudSignature() !== cloud.savedSig;
+      const when = cloudWhen(cloud.savedAt);
+      let text;
+      let tone = "";
+      if (!cloudConfigured()) { text = "Saving to the college is not set up yet."; tone = "warn"; }
+      else if (cloud.busy === "saving") { text = "Saving to the college…"; tone = "busy"; }
+      else if (cloud.busy === "loading") { text = "Checking the saved results…"; tone = "busy"; }
+      else if (!prn || !name) { text = "Enter your name and PRN to save your results to the college."; }
+      else if (samePrn && cloud.locked) { text = "Locked by the college: these results can't be changed."; tone = "locked"; }
+      else if (samePrn && cloud.viewing) {
+        text = `Showing version ${cloud.viewing} from History (current: version ${cloud.version}). Save to make it the current version.`;
+        tone = "warn";
+      }
+      else if (cloud.offline && dirty) { text = "Can't reach the college server. Your work is kept on this device. Try Save again."; tone = "error"; }
+      else if (!dirty) { text = `Saved to the college · version ${cloud.version}${when ? ` · ${when}` : ""}`; tone = "ok"; }
+      else if (samePrn && cloud.known && cloud.version) {
+        text = `Unsaved changes · last saved: version ${cloud.version}${when ? `, ${when}` : ""}`;
+        tone = "warn";
+      }
+      else { text = "Not saved to the college yet."; tone = "warn"; }
+
+      if (status.textContent !== text) status.textContent = text;
+      bar.dataset.tone = tone;
+      const needDetails = !prn || !name;
+      const savedAlready = !needDetails && !dirty && !cloud.viewing;
+      save.disabled = !cloudConfigured() || Boolean(cloud.busy) || (samePrn && cloud.locked) || savedAlready;
+      const label = cloud.busy === "saving" ? "Saving…" : savedAlready ? "Saved" : "Save";
+      if (save.textContent !== label) save.textContent = label;
+      history.disabled = !cloudConfigured() || !prn || Boolean(cloud.busy);
+    }
+
+    // Called after every change (grades, subjects, examinations, name / PRN).
+    function refreshSubmitState() {
       const status = document.getElementById("report-submit-status");
       if (status) {
         const admin = isAdminMode();
         status.classList.toggle("is-admin", admin);
-        status.classList.toggle("is-done", !admin && submitted);
-        // Students are not told that downloading also submits; only staff in admin mode see a note.
-        status.textContent = admin ? "Admin mode: downloads are not submitted to the college." : "";
+        status.classList.remove("is-done");
+        status.textContent = admin ? "Admin mode: downloads are not saved to the college." : "";
       }
+      updateCloudBar();
+      scheduleAutosave();
     }
 
-    // Sends the current grades and details to the college.
-    // Returns "submitted", "already" (same data was sent earlier this session) or false.
-    async function submitToCollege({ automatic = false } = {}) {
-      if (submitInFlight) {
-        showSnackbar(automatic ? "Please wait a moment." : "A submission is already being sent. Please wait a moment.", false, 3000);
-        return false;
-      }
-      // Downloads submit quietly: their messages talk about the download, never about submitting.
-      const prefix = automatic ? "Can't download yet. " : "";
-
-      if (!hasUserInput()) {
-        showSnackbar(automatic ? "Nothing to download yet. Enter your grades first." : "Nothing to submit yet. Enter your grades first.", true, 4000);
-        return false;
-      }
-
-      // Name and PRN are required: a submission is never sent without them.
-      const { prn, name } = currentShareDetails();
-      if (!prn || !name) {
-        openStudentPopup(automatic ? "edit" : "submit");
-        return false;
-      }
-
-      // Every started semester must be complete. When this blocks a download, the dialog
-      // is closed so the student can see the semester that needs grades.
-      if (automatic && (invalidGradeInputs().length || incompleteSemesters().length || !hasAnyGradedSemester())) {
-        closeGradeReport();
-      }
-      if (!gradesReadyToSubmit(prefix, automatic ? "downloading" : "submitting")) return false;
-
-      if (isCurrentStateSubmitted()) {
-        if (!automatic) {
-          if (isManuallySubmitted()) {
-            showSnackbar("Already submitted to college. Change a grade or detail to submit again.", false, 4500);
-          } else {
-            // Same data already reached the college with a download: confirm without sending it twice.
-            manualSubmittedKey = lastSubmittedKey;
-            showSnackbar("Submitted to college.");
-            refreshSubmitState();
-          }
-        }
-        return "already";
-      }
-
-      let shareUrl;
-      try {
-        shareUrl = buildShareUrl();
-      } catch (error) {
-        console.error(error);
-        showSnackbar("Could not create the share link.", true);
-        return false;
-      }
-
-      const key = submissionStateKey();
-      submitInFlight = true;
-      manualSubmitting = !automatic;
-      refreshSubmitState();
-      showSnackbar(automatic ? "Preparing your download…" : "Submitting to college…", false, 0);
-      try {
-        await logShareToGoogleForm(shareUrl, prn, name);
-        lastSubmittedKey = key;
-        if (!automatic) manualSubmittedKey = key;
-        showSnackbar(automatic ? "" : "Submitted to college.", false, automatic ? 1 : undefined);
-        return "submitted";
-      } catch (error) {
-        console.warn("Google Form submission failed:", error);
-        showSnackbar(automatic ? `${prefix}Check your internet connection and try again.`
-          : "Could not submit to college. Check your connection and try again.", true, 6000);
-        return false;
-      } finally {
-        submitInFlight = false;
-        manualSubmitting = false;
-        refreshSubmitState();
-      }
-    }
-
-    // Called before every PDF/JPG download. Staff in admin mode never submit.
-    // Returns "submitted", "already", "admin", or false when the download must not go ahead.
+    // Before every PDF/JPG download: the results must be saved to the college first.
+    // Returns "admin", "skip" (saving not set up), "saved", "locked-same", or false (stop).
     async function submitBeforeDownload() {
       if (isAdminMode()) return "admin";
-      reportExportBusy = true; // disable the download buttons while submitting
+      const { prn, name } = currentShareDetails();
+      if (!prn || !name) {
+        openStudentPopup("edit");
+        return false;
+      }
+      if (invalidGradeInputs().length || incompleteSemesters().length || !hasAnyGradedSemester()) {
+        closeGradeReport();
+      }
+      if (!gradesReadyToSubmit("Can't download yet. ", "downloading")) return false;
+      if (!cloudConfigured()) return "skip";
+
+      reportExportBusy = true;
       updateReportActionState();
       try {
-        return await submitToCollege({ automatic: true });
+        if (cloud.prn !== prn || !cloud.known) {
+          const checked = await cloudCheckPrn();
+          if (checked === "loaded") {
+            showSnackbar("Your saved results were loaded. Check them, then download again.", false, 7000);
+            return false;
+          }
+          if (checked === "stale") return false;
+        }
+        if (cloud.locked) {
+          if (!cloud.viewing && cloud.savedSig !== null && cloud.savedSig === cloudSignature()) return "locked-same";
+          showSnackbar("Locked by the college: only the results saved at the college can be downloaded. Use History to open them.", true, 9000);
+          return false;
+        }
+        return (await cloudSave({ kind: "download" })) ? "saved" : false;
       } finally {
         reportExportBusy = false;
         updateReportActionState();
       }
     }
 
-    // "Submit to College": check the grades first, then ask for the name and PRN in a popup.
-    // The popup's Submit button sends it (see confirmStudentPopup).
-    submitButton.addEventListener("click", () => {
-      if (submitInFlight) {
-        showSnackbar("A submission is already being sent. Please wait a moment.", false, 3000);
-        return;
-      }
-      if (isManuallySubmitted()) {
-        showSnackbar("Already submitted to college. Change a grade or detail to submit again.", false, 4500);
-        return;
-      }
-      if (!gradesReadyToSubmit()) return;
-      openStudentPopup("submit");
-    });
+    // ---- Small question dialog --------------------------------------------------------
+    function openOverlay(overlay) {
+      overlay.hidden = false;
+      overlay.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      setBackgroundInert(true);
+      const report = document.getElementById("report-overlay");
+      overlay._reportWasInert = report.inert;
+      report.inert = true;
+    }
 
-    // ---- Copy Link (toolbar) --------------------------------------------------------
-    async function copyShareLink() {
-      if (!hasUserInput()) {
-        showSnackbar("Nothing to share yet. Enter your grades first.", true, 4000);
-        return;
-      }
-
-      let shareUrl;
-      try {
-        shareUrl = buildShareUrl();
-      } catch (error) {
-        console.error(error);
-        showSnackbar("Could not create the share link.", true);
-        return;
-      }
-
-      try {
-        await copyText(shareUrl);
-        showSnackbar("Link copied.");
-      } catch {
-        window.prompt("Copy this link:", shareUrl);
-        showSnackbar("Link generated.");
+    function closeOverlay(overlay) {
+      overlay.hidden = true;
+      overlay.setAttribute("aria-hidden", "true");
+      const report = document.getElementById("report-overlay");
+      report.inert = Boolean(overlay._reportWasInert);
+      const otherOpen = [...document.querySelectorAll(".warn-overlay")].some(other => !other.hidden) ||
+        !document.getElementById("student-popup").hidden;
+      if (!report.classList.contains("open") && !otherOpen) {
+        document.body.style.overflow = "";
+        setBackgroundInert(false);
       }
     }
 
-    shareButton.addEventListener("click", copyShareLink);
+    function cloudAsk({ title, text, buttons }) {
+      return new Promise(resolve => {
+        const overlay = document.getElementById("cloud-dialog");
+        const actions = document.getElementById("cloud-dialog-actions");
+        const returnFocus = document.activeElement;
+        document.getElementById("cloud-dialog-title").textContent = title;
+        document.getElementById("cloud-dialog-text").textContent = text;
+        actions.innerHTML = "";
+        let done = false;
+        const finish = value => {
+          if (done) return;
+          done = true;
+          overlay.removeEventListener("keydown", onKey);
+          overlay.onclick = null;
+          closeOverlay(overlay);
+          if (returnFocus && typeof returnFocus.focus === "function" && returnFocus !== document.body) returnFocus.focus();
+          resolve(value);
+        };
+        const onKey = event => {
+          if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(null); }
+        };
+        buttons.forEach(spec => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = spec.primary ? "report-action-primary" : "report-action-secondary";
+          button.textContent = spec.label;
+          button.addEventListener("click", () => finish(spec.value));
+          actions.appendChild(button);
+        });
+        overlay.addEventListener("keydown", onKey);
+        overlay.onclick = event => { if (event.target === overlay) finish(null); };
+        openOverlay(overlay);
+        (actions.querySelector(".report-action-primary") || actions.lastElementChild).focus();
+      });
+    }
+
+    // ---- Version history ----------------------------------------------------------------
+    let historyReturnFocus = null;
+
+    async function openHistoryDialog() {
+      const { prn } = currentShareDetails();
+      if (!prn) { openStudentPopup("edit"); return; }
+      const overlay = document.getElementById("history-dialog");
+      const list = document.getElementById("history-list");
+      const intro = document.getElementById("history-intro");
+      historyReturnFocus = document.activeElement;
+      intro.textContent = `Loading the versions of PRN ${prn}…`;
+      list.innerHTML = "";
+      openOverlay(overlay);
+      document.getElementById("history-close").focus();
+
+      let result;
+      try {
+        result = await cloudRequest({ action: "history", prn });
+      } catch {
+        intro.textContent = "Could not reach the college server. Check your internet connection.";
+        return;
+      }
+      if (overlay.hidden) return;
+      if (!result.ok) { intro.textContent = cloudErrorMessage(result.error); return; }
+      const versions = (result.versions || []).slice().sort((a, b) => b.v - a.v);
+      if (cloud.prn === prn) Object.assign(cloud, { locked: Boolean(result.locked), version: result.current || cloud.version, known: true });
+      updateCloudBar();
+      if (!versions.length) {
+        intro.textContent = `No results have been saved to the college for PRN ${prn} yet.`;
+        return;
+      }
+      intro.textContent = `${versions.length} version${versions.length === 1 ? "" : "s"} saved for PRN ${prn}.` +
+        (result.locked ? " Locked by the college: versions can be opened but not saved." : " Open any version; saving it makes it the current one. Nothing is deleted.");
+      const onScreen = cloud.viewing || (cloud.savedSig !== null && cloud.savedSig === cloudSignature() ? result.current : 0);
+      list.innerHTML = versions.map(item => {
+        const tags = [];
+        if (item.v === result.current) tags.push('<span class="history-tag is-current">Current</span>');
+        if (item.v === onScreen) tags.push('<span class="history-tag">On screen</span>');
+        if (item.kind === "restore") tags.push(`<span class="history-tag">Restored from v${escapeHtml(item.basedOn)}</span>`);
+        else if (item.basedOn && item.basedOn !== item.v - 1) tags.push(`<span class="history-tag is-branch">Branch from v${escapeHtml(item.basedOn)}</span>`);
+        if (item.kind === "download") tags.push('<span class="history-tag">Saved for download</span>');
+        const meta = [
+          cloudWhen(item.savedAt),
+          item.basedOn ? `based on v${item.basedOn}` : "first save",
+          item.cgpa !== "" && item.cgpa !== null && item.cgpa !== undefined ? `CGPA ${Number(item.cgpa).toFixed(2)}` : "",
+          `${item.subjects} subject${item.subjects === 1 ? "" : "s"}`,
+          item.name || ""
+        ].filter(Boolean).map(escapeHtml).join(" · ");
+        return `
+          <li class="store-item history-item">
+            <div class="history-info">
+              <span class="store-name">Version ${escapeHtml(item.v)} ${tags.join("")}</span>
+              <span class="store-meta">${meta}</span>
+            </div>
+            <button type="button" class="report-action-secondary history-open" data-v="${escapeHtml(item.v)}">Open</button>
+          </li>`;
+      }).join("");
+    }
+
+    function closeHistoryDialog({ restoreFocus = true } = {}) {
+      const overlay = document.getElementById("history-dialog");
+      if (overlay.hidden) return;
+      closeOverlay(overlay);
+      if (restoreFocus && historyReturnFocus && typeof historyReturnFocus.focus === "function") historyReturnFocus.focus();
+      historyReturnFocus = null;
+    }
+
+    document.getElementById("history-list").addEventListener("click", async event => {
+      const button = event.target.closest(".history-open");
+      if (!button) return;
+      const v = Number(button.dataset.v);
+      const unsaved = hasResultInput() && !cloud.viewing && (cloud.savedSig === null || cloud.savedSig !== cloudSignature());
+      closeHistoryDialog({ restoreFocus: false });
+      if (unsaved) {
+        const choice = await cloudAsk({
+          title: `Open version ${v}?`,
+          text: "The changes on this page are not saved to the college. Opening another version replaces them on this page.",
+          buttons: [{ label: "Cancel", value: null }, { label: `Open version ${v}`, value: "open", primary: true }]
+        });
+        if (choice !== "open") return;
+      }
+      await cloudOpenVersion(v);
+    });
+    document.getElementById("history-close").addEventListener("click", () => closeHistoryDialog());
+    document.getElementById("history-cancel").addEventListener("click", () => closeHistoryDialog());
+    document.getElementById("history-dialog").addEventListener("click", event => {
+      if (event.target.id === "history-dialog") closeHistoryDialog();
+    });
+    document.getElementById("history-dialog").addEventListener("keydown", event => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeHistoryDialog(); }
+    });
+
+    document.getElementById("cloud-save").addEventListener("click", () => cloudSave({ kind: "save" }));
+    document.getElementById("cloud-history").addEventListener("click", openHistoryDialog);
+
+    // ---- Automatic save on this device ---------------------------------------------------
+    // The whole page (grades, subjects, examinations, name, PRN) is kept in this browser after
+    // every change and comes back after a refresh. The student also stays in "Load from Device".
+    const AUTOSAVE_KEY = "btech-cse-sgpa-calculator:autosave:v1";
+    var autosaveReady = false;
+    var autosaveTimer = null;
+
+    function scheduleAutosave() {
+      if (!autosaveReady) return;
+      window.clearTimeout(autosaveTimer);
+      autosaveTimer = window.setTimeout(autosaveNow, 400);
+    }
+
+    function autosaveNow() {
+      window.clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+      if (!autosaveReady) return;
+      let data;
+      try { data = encodeShareState(); } catch { return; }
+      const { prn, name } = currentShareDetails();
+      const savedAt = Date.now();
+      try {
+        if (!hasUserInput()) {
+          window.localStorage.removeItem(AUTOSAVE_KEY);
+          return;
+        }
+        window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
+          version: 1, prn, name, savedAt, data,
+          cloud: { prn: cloud.prn, version: cloud.version, versions: cloud.versions, savedAt: cloud.savedAt,
+            savedSig: cloud.savedSig, viewing: cloud.viewing }
+        }));
+        if (prn && name && hasResultInput()) {
+          const students = readSavedStudents();
+          if (students) {
+            students[savedStudentKey(prn)] = { prn, name, savedAt, data };
+            writeSavedStudents(students);
+          }
+        }
+      } catch {
+        // storage blocked or full: the page keeps working, it just isn't kept on this device
+      }
+    }
+
+    // Brings back the last work after a refresh (only when no link was opened).
+    function restoreAutosave() {
+      let record;
+      try { record = JSON.parse(window.localStorage.getItem(AUTOSAVE_KEY) || "null"); } catch { record = null; }
+      if (!record || typeof record.data !== "string") return false;
+      const decoded = decodeShareState(record.data);
+      if (!decoded || !applyShareState(decoded)) return false;
+      examUi.clear();
+      render();
+      const prn = normalizePrn(record.prn || (decoded.details || {}).prn);
+      applyShareDetails({ ...(decoded.details || {}), prn, name: cleanText(record.name || (decoded.details || {}).name) });
+      const saved = record.cloud || {};
+      if (prn && saved.prn === prn) {
+        Object.assign(cloud, {
+          prn, known: false, version: Number(saved.version) || 0, versions: Number(saved.versions) || 0,
+          savedAt: saved.savedAt || "", savedSig: typeof saved.savedSig === "string" ? saved.savedSig : null,
+          viewing: Number(saved.viewing) || 0
+        });
+      }
+      return true;
+    }
+
+    // The first time the calculator is shown, check the PRN with the college server.
+    function cloudOnCalculatorOpen() {
+      updateCloudBar();
+      if (cloudOpenedOnce) return;
+      cloudOpenedOnce = true;
+      if (cloudConfigured() && currentShareDetails().prn) cloudCheckPrn();
+    }
+
+    window.addEventListener("pagehide", autosaveNow);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") autosaveNow();
+    });
+    // Safety net: any typing or clicking in the calculator schedules a save (cheap if unchanged).
+    ["input", "change", "click"].forEach(type =>
+      document.getElementById("calc-view").addEventListener(type, () => scheduleAutosave(), true));
 
     // ---- Download warning (once per page load) -------------------------------------
     const DOWNLOAD_WARNING_SECONDS = 5;
@@ -9061,45 +9672,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
     }
 
-    function saveCurrentStudent() {
-      const { prn, name } = currentShareDetails();
-      if (!prn || !name) {
-        openStudentPopup("save");
-        return false;
-      }
-
-      const students = readSavedStudents();
-      if (students === null) {
-        showSnackbar("Saving isn't available: this browser is blocking local storage.", true, 6000);
-        return false;
-      }
-
-      let data;
-      try {
-        data = encodeShareState();
-      } catch (error) {
-        console.error(error);
-        showSnackbar("Could not save the details.", true, 5000);
-        return false;
-      }
-
-      const key = savedStudentKey(prn);
-      const replaced = Boolean(students[key]);
-      students[key] = { prn, name, savedAt: Date.now(), data };
-      try {
-        writeSavedStudents(students);
-      } catch (error) {
-        console.error(error);
-        showSnackbar("Could not save: this browser's storage is full or blocked.", true, 6000);
-        return false;
-      }
-
-      showSnackbar(replaced
-        ? `Updated the saved details of ${name} (PRN ${prn}).`
-        : `Saved ${name} (PRN ${prn}) on this device.`, false, 4000);
-      return true;
-    }
-
     // ---- Load popup ---------------------------------------------------------------
     let loadDialogReturnFocus = null;
     let pendingDeleteKey = null;
@@ -9119,7 +9691,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const records = Object.entries(students).sort(([, a], [, b]) => b.savedAt - a.savedAt);
       if (!records.length) {
         intro.textContent = "Details saved on this device appear here.";
-        list.innerHTML = `<li class="store-empty">No saved students yet. Enter a student's name and PRN, then select Save.</li>`;
+        list.innerHTML = `<li class="store-empty">No saved students yet. A student is saved here automatically once their name, PRN and grades are entered.</li>`;
         return;
       }
 
@@ -9218,6 +9790,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         loadedDetailsMessage(details.name || record.name, details.prn || record.prn, decoded.skipped),
         false, decoded.skipped ? 7000 : 4500
       );
+      cloudCheckPrn();
     }
 
     // ---- Delete with confirmation ---------------------------------------------------
@@ -9284,8 +9857,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     }
 
     // Toolbar Save: ask for the name and PRN first (no download warning).
-    document.getElementById("save-student").addEventListener("click", () => openStudentPopup("save"));
-    document.getElementById("report-save-student").addEventListener("click", saveCurrentStudent);
     document.getElementById("load-student").addEventListener("click", openLoadDialog);
     document.getElementById("load-dialog-close").addEventListener("click", () => closeLoadDialog());
     document.getElementById("load-dialog-cancel").addEventListener("click", () => closeLoadDialog());
@@ -9311,8 +9882,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // NAME + PRN POPUP
     // ---------------------------------------------------------------------
     // start  : on page load, with Skip (checking grades needs no details)
-    // save   : before saving to this device
-    // submit : before submitting to the college
+    // cloudsave : before saving to the college (Save button)
     // The values are copied into the Student's Name / PRN fields of the marksheet
     // window, which are what saving, submitting and the downloads use.
     // =====================================================================
@@ -9324,9 +9894,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         secondary: "Skip",
         missing: "Enter your name and PRN, or select Skip."
       },
-      save: {
-        title: "Save details",
-        intro: "Saved on this device under your PRN, with your grades and each semester's examination. Saving again with the same PRN replaces the earlier save.",
+      cloudsave: {
+        title: "Save to college",
+        intro: "Your results are saved to the college under your PRN. You can save again any time; every save is kept as a version.",
         primary: "Save",
         secondary: "Cancel",
         missing: "Enter your name and PRN to save."
@@ -9345,13 +9915,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         secondary: "Cancel",
         missing: "Enter your name and PRN."
       },
-      submit: {
-        title: "Submit to college",
-        intro: "Your grades are sent to the college with your name and PRN.",
-        primary: "Submit",
-        secondary: "Cancel",
-        missing: "Enter your name and PRN to submit."
-      }
     };
 
     let studentPopupMode = null;
@@ -9359,7 +9922,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     function setStudentDetails(name, prn) {
       document.getElementById("report-student-name").value = name;
-      document.getElementById("report-prn").value = prn;
+      document.getElementById("report-prn").value = normalizePrn(prn);
       STUDENT_FIELDS.forEach(([id]) => { document.getElementById(id).dataset.touched = ""; });
       scheduleGradeReportRender();
       updateReportActionState();
@@ -9429,7 +9992,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const nameInput = document.getElementById("popup-student-name");
       const prnInput = document.getElementById("popup-prn");
       const name = cleanText(nameInput.value);
-      const prn = cleanText(prnInput.value);
+      const prn = normalizePrn(prnInput.value);
+      prnInput.value = prn;
 
       [[nameInput, name], [prnInput, prn]].forEach(([input, value]) => {
         input.classList.toggle("is-invalid", !value);
@@ -9441,12 +10005,28 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         return;
       }
 
+      const prnChanged = prn !== cloud.prn || !cloud.known;
       setStudentDetails(name, prn);
       closeStudentPopup({ restoreFocus: mode !== "start" && mode !== "marksheet" });
-      if (mode === "save") saveCurrentStudent();
-      else if (mode === "submit") submitToCollege();
-      else if (mode === "marksheet") requestGradeReport();
+      if (mode === "cloudsave") {
+        cloudSave({ kind: "save" });
+      } else if (mode === "marksheet") {
+        // A new PRN is checked with the college first (it may load the saved results).
+        (prnChanged ? cloudCheckPrn() : Promise.resolve()).then(() => requestGradeReport());
+      } else if (prnChanged) {
+        cloudCheckPrn();
+      }
     }
+
+    document.getElementById("popup-prn").addEventListener("input", event => {
+      const input = event.target;
+      const clean = normalizePrn(input.value);
+      if (clean !== input.value) {
+        const caret = normalizePrn(input.value.slice(0, input.selectionStart || 0)).length;
+        input.value = clean;
+        try { input.setSelectionRange(caret, caret); } catch { /* not focusable */ }
+      }
+    });
 
     ["popup-student-name", "popup-prn"].forEach(id => {
       const input = document.getElementById(id);
@@ -9516,6 +10096,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     render();
     if (sharedApplied) applyShareDetails(shared.details);
+    // No link opened: bring back the work kept on this device (saved after every change).
+    if (!sharedApplied) restoreAutosave();
+    autosaveReady = true;
+    scheduleAutosave();
+    updateCloudBar();
 
     // ===== Top tabs =====
     // The Grade Portal is shown first. The calculator asks for name and PRN the first time
@@ -9539,6 +10124,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         // The calculator was rendered while hidden: lay it out again now that it is visible.
         render();
         positionSchemeIndicator({ instant: true });
+        cloudOnCalculatorOpen();
         if (!calculatorOpened) {
           calculatorOpened = true;
           if (missingStudentFields().length) openStudentPopup("start");
