@@ -4554,8 +4554,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Website-only indicator; the PDF/JPG report never mentions it.
       const directSecondYear = isDirectSecondYear(schemeKey);
       setBadgeVisible(directSecondYear);
-      // Direct second year: switch the whole website background to the blue theme.
-      document.body.classList.toggle("direct-second-year", directSecondYear);
+      // Direct second year: switch the website background to the blue theme, but only while the
+      // Old Calculator tab is shown (the Grade Portal keeps its own background).
+      document.body.classList.toggle("direct-second-year",
+        directSecondYear && !document.getElementById("calc-view").hidden);
       // Same badge in the "Overall up to Semester N" box (Semester 3 onward, where CGPA starts).
       const metricBadge = document.getElementById("metric-direct-badge");
       if (metricBadge) metricBadge.hidden = !(directSecondYear && semester.id >= 3);
@@ -10166,6 +10168,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           if (missingStudentFields().length) openStudentPopup("start");
         }
       } else {
+        document.body.classList.remove("direct-second-year"); // the blue theme belongs to the Old Calculator only
         CustomSelect.instances.forEach(select => select.close({ instant: true }));
       }
     }
