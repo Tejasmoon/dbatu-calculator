@@ -3665,7 +3665,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     const state = blankSchemeState();
 
     // Session flags kept only in memory (never in localStorage); a page refresh resets them.
-    let downloadWarningAcknowledged = false; // the download warning was accepted this session
 
     function keyFor(semesterId, subjectIndex) {
       return `${semesterId}:${subjectIndex}`;
@@ -9702,19 +9701,52 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     ["input", "change", "click"].forEach(type =>
       document.getElementById("calc-view").addEventListener(type, () => scheduleAutosave(), true));
 
-    // ---- Download warning (once per page load) -------------------------------------
+    // ---- Download warning (once per PRN) -------------------------------------------
+    // Accepted once for a PRN, it is not shown again for that PRN in this browser
+    // (kept in localStorage; kept in memory only when the browser blocks storage).
     const DOWNLOAD_WARNING_SECONDS = 5;
+    const DOWNLOAD_WARNING_KEY = "btech-cse-sgpa-calculator:download-warning-seen:v1";
+    const downloadWarningSeenInMemory = new Set();
+
+    function downloadWarningPrn() {
+      return normalizePrn(currentShareDetails().prn);
+    }
+
+    function readDownloadWarningSeen() {
+      try {
+        const list = JSON.parse(window.localStorage.getItem(DOWNLOAD_WARNING_KEY) || "[]");
+        return Array.isArray(list) ? list.map(String) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function downloadWarningSeen(prn) {
+      return Boolean(prn) && (downloadWarningSeenInMemory.has(prn) || readDownloadWarningSeen().includes(prn));
+    }
+
+    function markDownloadWarningSeen(prn) {
+      if (!prn) return;
+      downloadWarningSeenInMemory.add(prn);
+      try {
+        const list = readDownloadWarningSeen();
+        if (!list.includes(prn)) {
+          list.push(prn);
+          window.localStorage.setItem(DOWNLOAD_WARNING_KEY, JSON.stringify(list.slice(-500)));
+        }
+      } catch { /* storage blocked or full: remembered for this page load only */ }
+    }
     let downloadWarningTimer = null;
     let downloadWarningReturnFocus = null;
 
     // Main button: the name/PRN popup (if not entered yet), then the warning
-    // (once per page load), then the dialog.
+    // (once per PRN), then the dialog.
     function requestGradeReport() {
       if (missingStudentFields().length) {
         openStudentPopup("marksheet");
         return;
       }
-      if (isAdminMode() || downloadWarningAcknowledged) {
+      if (isAdminMode() || downloadWarningSeen(downloadWarningPrn())) {
         openGradeReport();
         return;
       }
@@ -9774,7 +9806,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     document.getElementById("download-warning-accept").addEventListener("click", event => {
       if (event.currentTarget.disabled || downloadWarningTimer) return;
-      downloadWarningAcknowledged = true; // memory only: shown again after a refresh
+      markDownloadWarningSeen(downloadWarningPrn());
       closeDownloadWarning({ restoreFocus: false });
       document.getElementById("open-grade-report").focus();
       openGradeReport();
