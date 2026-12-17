@@ -318,6 +318,32 @@
     .elective-pick .exam-chevron { margin: 0; }
     .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .edit-hint { margin-top: 4px; color: var(--muted); font-size: 11.5px; }
+    .name-cell { display: flex; align-items: flex-start; gap: 8px; }
+    .name-cell > .edit-field, .name-cell > .edit-elective, .name-cell > .subject { flex: 1; min-width: 0; }
+    .row-action {
+      flex: none; display: inline-grid; place-items: center; height: 28px; margin-top: -3px;
+      border: 1px solid transparent; border-radius: 8px; background: transparent; color: #9ca3af; cursor: pointer;
+      font: inherit; font-size: 12px; font-weight: 700; transition: background .15s, color .15s, border-color .15s;
+    }
+    .row-remove { width: 28px; }
+    .row-remove:hover, .row-remove:focus-visible { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    .row-restore { padding: 0 10px; border-color: #fca5a5; background: #fff; color: #b91c1c; }
+    .row-restore:hover, .row-restore:focus-visible { background: #fee2e2; }
+    .row-action:focus-visible { outline: 3px solid rgba(220,38,38,.25); outline-offset: 1px; }
+    tr.row-removed td { background: #fef2f2; }
+    tr.row-removed .code, tr.row-removed .subject, tr.row-removed .struck { color: #b91c1c; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+    tr.row-added td { background: #fff5f5; }
+    tr.row-removed td:first-child, tr.row-added td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
+    .row-note { margin-top: 3px; font-size: 11px; font-weight: 700; color: #b91c1c; }
+    .removed-grade { color: #b91c1c; font-weight: 700; }
+    .edit-field::placeholder { color: #f87171; font-weight: 500; opacity: 1; }
+    .add-subject-bar { display: flex; justify-content: flex-start; padding: 12px 16px; border-top: 1px solid var(--line); }
+    .add-subject-btn {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px;
+      border: 1px dashed #9ca3af; border-radius: 10px; background: #fff; color: var(--text);
+      font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s;
+    }
+    .add-subject-btn:hover, .add-subject-btn:focus-visible { background: #f9fafb; border-color: #4b5563; }
     .edit-hint-red { color: #b91c1c; font-weight: 700; }
 
     .credits {
@@ -669,6 +695,16 @@
       .edit-credits { width: 100%; max-width: 40px; margin: -3px auto; font-size: 12px; }
       .elective-pick { width: 28px; height: 26px; }
       .edit-hint { font-size: 10px; }
+      .name-cell { gap: 4px; }
+      .row-action { height: 24px; margin-top: -2px; font-size: 11px; }
+      .row-remove { width: 24px; }
+      .row-restore { padding: 0 7px; }
+      .row-note { font-size: 9.5px; }
+      tr.row-removed, tr.row-added { box-shadow: inset 3px 0 0 #dc2626; }
+      tr.row-removed td:first-child, tr.row-added td:first-child { box-shadow: none; }
+      tr.row-removed { background: #fef2f2; }
+      tr.row-added { background: #fff5f5; }
+      .add-subject-bar { padding: 10px 11px; }
       .grade-input { width: 100%; max-width: 66px; padding: 7px 3px; font-size: 13px; }
       .audit-grade { min-width: 54px; padding: 7px 4px; font-size: 12px; }
 
@@ -3479,8 +3515,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     delete CURRICULA.nonnep;
 
     function semesterCredits(semester, schemeKey = state.activeScheme) {
-      return semester.subjects.reduce((sum, subject, index) =>
-        sum + (subject.audit ? 0 : effectiveSubject(schemeKey, semester, index).credits), 0);
+      return countedRows(semesterRows(schemeKey, semester)).reduce((sum, row) => sum + row.credits, 0);
     }
 
     // Everything per-scheme is built from CURRICULA, so adding a scheme or a semester
@@ -3501,7 +3536,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         // Student's own changes to subject code / name / credits (only what differs from the syllabus):
         // edits[scheme]["sem:index"] = { code, name, credits }; an elective's code and name are kept
         // per option under "sem:index#option", its credits under "sem:index".
-        edits: perScheme(() => ({}))
+        edits: perScheme(() => ({})),
+        // Syllabus subjects the student removed: removed[scheme]["sem:index"] = true
+        removed: perScheme(() => ({})),
+        // Subjects the student added: added[scheme][semesterId] = [{ id, code, name, credits, grade }]
+        added: perScheme(() => ({}))
       };
     }
 
@@ -3633,6 +3672,64 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return number <= 30 && Number.isInteger(number * 2) ? number : null;
     }
 
+    // ---- Removed / added subjects, and the subject list in code order -------------
+    function isRemoved(schemeKey, semesterId, subjectIndex) {
+      return Boolean((state.removed[schemeKey] || {})[keyFor(semesterId, subjectIndex)]);
+    }
+
+    function addedSubjects(schemeKey, semesterId) {
+      const all = state.added[schemeKey] || (state.added[schemeKey] = {});
+      return all[semesterId] || [];
+    }
+
+    function findAddedSubject(schemeKey, semesterId, id) {
+      return addedSubjects(schemeKey, semesterId).find(entry => String(entry.id) === String(id)) || null;
+    }
+
+    // Alphabetical by subject code (numbers in natural order); subjects without a code go last.
+    function compareCodes(a, b) {
+      const emptyA = !a, emptyB = !b;
+      if (emptyA || emptyB) return emptyA === emptyB ? 0 : (emptyA ? 1 : -1);
+      return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+    }
+
+    // Every subject of a semester as shown and calculated: syllabus subjects (with edits,
+    // removed ones flagged) and added subjects, sorted by subject code.
+    function semesterRows(schemeKey, semester) {
+      const rows = semester.subjects.map((subject, index) => {
+        const eff = effectiveSubject(schemeKey, semester, index);
+        return {
+          kind: "base", key: `b${index}`, order: index, index, subject, eff,
+          audit: Boolean(subject.audit), removed: isRemoved(schemeKey, semester.id, index),
+          code: eff.code, name: eff.name, credits: eff.credits, creditsMissing: false,
+          grade: subject.audit ? "AU" : getStoredGrade(schemeKey, semester.id, index)
+        };
+      });
+      addedSubjects(schemeKey, semester.id).forEach((entry, n) => rows.push({
+        kind: "added", key: `a${entry.id}`, order: 1000 + n, entry,
+        audit: false, removed: false,
+        code: entry.code || "", name: entry.name || "",
+        credits: entry.credits === null || entry.credits === undefined ? 0 : entry.credits,
+        creditsMissing: entry.credits === null || entry.credits === undefined,
+        grade: entry.grade || ""
+      }));
+      return rows.sort((a, b) => compareCodes(a.code, b.code) || a.order - b.order);
+    }
+
+    // Subjects that count: not removed, not audit.
+    const countedRows = rows => rows.filter(row => !row.removed && !row.audit);
+
+    function setAddedGrade(schemeKey, semesterId, id, value) {
+      const entry = findAddedSubject(schemeKey, semesterId, id);
+      if (entry) entry.grade = value || "";
+    }
+
+    function nextAddedId(schemeKey) {
+      let max = 0;
+      Object.values(state.added[schemeKey] || {}).forEach(list => list.forEach(entry => { max = Math.max(max, Number(entry.id) || 0); }));
+      return max + 1;
+    }
+
     function renderSemesterTabs() {
       const container = document.getElementById("semester-tabs");
       const scheme = getScheme();
@@ -3672,11 +3769,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     function renderSemesterView() {
       const schemeKey = state.activeScheme;
       const semester = getSemester();
-      const totalCredits = semesterCredits(semester);
-      const gradableCount = semester.subjects.filter(subject => !subject.audit).length;
+      const allRows = semesterRows(schemeKey, semester);
+      const totalCredits = semesterCredits(semester, schemeKey);
+      const gradableCount = countedRows(allRows).length;
 
       // Code, name and credits are editable; anything changed from the syllabus is shown in red.
-      const editAttrs = (field, index, edited, base) => `data-field="${field}" data-subject-index="${index}"` +
+      // Subjects are listed in subject-code order; removed and added subjects are shown in red.
+      const editAttrs = (field, index, edited, base) => `data-field="${field}" data-subject-index="${index}" data-row="b${index}"` +
         ` title="${edited ? `Changed. Original: ${escapeHtml(String(base))} (clear the box to restore it)` : "Click to edit"}"`;
       const codeInput = (index, eff) => `
               <input class="edit-field edit-code code code-cell-${index}${eff.changed.code ? " is-edited" : ""}" type="text"
@@ -3690,15 +3789,70 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               <input class="edit-field edit-credits${eff.changed.credits ? " is-edited" : ""}" type="text" inputmode="decimal"
                      value="${eff.credits}" maxlength="4" autocomplete="off" aria-label="Credits"
                      ${editAttrs("credits", index, eff.changed.credits, eff.base.credits)}>`;
+      const removeButton = (attrs, label) => `
+                <button class="row-action row-remove" type="button" ${attrs} title="Remove this subject" aria-label="Remove ${escapeHtml(label || "subject")}">
+                  <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>`;
+      const gradeInput = (attrs, grade, label) => `
+              <input class="grade-input" type="text" maxlength="2" inputmode="text" autocomplete="off"
+                     autocapitalize="characters" spellcheck="false" placeholder="Grade" value="${escapeHtml(grade)}"
+                     ${attrs} aria-label="${escapeHtml(label || "Subject")} grade" aria-invalid="false">`;
 
-      const rows = semester.subjects.map((subject, index) => {
-        const eff = effectiveSubject(schemeKey, semester, index);
+      const rows = allRows.map(row => {
+        // Subject the student added: every box editable, whole row in red.
+        if (row.kind === "added") {
+          const id = row.entry.id;
+          const attrs = field => `data-field="${field}" data-added-id="${id}" data-row="a${id}"`;
+          return `
+            <tr class="row-added" data-row="a${id}">
+              <td><input class="edit-field edit-code code is-edited" type="text" value="${escapeHtml(row.code)}" maxlength="20"
+                         placeholder="Code" spellcheck="false" autocomplete="off" autocapitalize="characters"
+                         aria-label="Subject code" title="Added subject" ${attrs("code")}></td>
+              <td>
+                <div class="name-cell">
+                  <textarea class="edit-field edit-name subject is-edited" rows="1" maxlength="120" placeholder="Subject name"
+                            spellcheck="false" autocomplete="off" aria-label="Subject name" title="Added subject" ${attrs("name")}>${escapeHtml(row.name)}</textarea>
+                  ${removeButton(`data-row-action="delete-added" data-added-id="${id}"`, row.name || "added subject")}
+                </div>
+                <div class="row-note row-note-added">Added subject</div>
+              </td>
+              <td class="credits"><input class="edit-field edit-credits is-edited${row.creditsMissing ? " invalid" : ""}" type="text" inputmode="decimal"
+                         value="${row.creditsMissing ? "" : row.credits}" maxlength="4" placeholder="Cr" autocomplete="off"
+                         aria-label="Credits" title="Added subject" ${attrs("credits")}></td>
+              <td class="grade-cell">${gradeInput(`data-added-id="${id}" data-row="a${id}"`, row.grade, row.name)}</td>
+            </tr>
+          `;
+        }
+
+        const { subject, index, eff } = row;
+
+        // Removed syllabus subject: stays visible (struck through, red) so it can be restored.
+        if (row.removed) {
+          return `
+            <tr class="row-removed" data-row="b${index}">
+              <td><span class="code">${escapeHtml(row.code)}</span></td>
+              <td>
+                <div class="name-cell">
+                  <span class="subject">${escapeHtml(row.name)}</span>
+                  <button class="row-action row-restore" type="button" data-row-action="restore" data-subject-index="${index}" data-row="b${index}">Restore</button>
+                </div>
+                <div class="row-note row-note-removed">Removed — not counted and not printed</div>
+              </td>
+              <td class="credits"><span class="struck">${row.credits}</span></td>
+              <td class="grade-cell"><span class="removed-grade">—</span></td>
+            </tr>
+          `;
+        }
+
         if (subject.audit) {
           return `
-            <tr class="audit-row">
+            <tr class="audit-row" data-row="b${index}">
               <td>${codeInput(index, eff)}</td>
               <td>
-                ${nameInput(index, eff)}
+                <div class="name-cell">
+                  ${nameInput(index, eff)}
+                  ${removeButton(`data-row-action="remove" data-subject-index="${index}" data-row="b${index}"`, eff.name)}
+                </div>
                 <div class="audit-note">Audit / non-credit — excluded from GPA</div>
               </td>
               <td class="credits">0</td>
@@ -3735,28 +3889,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           `;
         }
 
-        const grade = getStoredGrade(schemeKey, semester.id, index);
-
         return `
-          <tr>
+          <tr data-row="b${index}">
             <td>${codeInput(index, eff)}</td>
-            <td>${nameControl}</td>
-            <td class="credits">${creditsInput(index, eff)}</td>
-            <td class="grade-cell">
-              <input
-                class="grade-input"
-                type="text"
-                maxlength="2"
-                inputmode="text"
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-                placeholder="Grade"
-                value="${grade}"
-                data-subject-index="${index}"
-                aria-label="${escapeHtml(eff.name)} grade"
-                aria-invalid="false">
+            <td>
+              <div class="name-cell">
+                ${nameControl}
+                ${removeButton(`data-row-action="remove" data-subject-index="${index}" data-row="b${index}"`, eff.name)}
+              </div>
             </td>
+            <td class="credits">${creditsInput(index, eff)}</td>
+            <td class="grade-cell">${gradeInput(`data-subject-index="${index}" data-row="b${index}"`, row.grade, eff.name)}</td>
           </tr>
         `;
       }).join("");
@@ -3766,7 +3909,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           <div>
             <h2 class="semester-title">${getScheme().label} · Semester ${semester.id}</h2>
             <div class="semester-meta" id="semester-meta">${totalCredits} GPA credits · ${gradableCount} graded subjects</div>
-            <div class="edit-hint">Subject code, name and credits can be edited. Changes show in <span class="edit-hint-red">red</span>; clear a box to restore the original.</div>
+            <div class="edit-hint">You can edit a subject's code, name and credits, remove a subject or add one. Changes show in <span class="edit-hint-red">red</span>; clear a box to restore the original.</div>
           </div>
           <button class="reset-btn" id="reset-semester" type="button">Reset</button>
         </div>
@@ -3783,6 +3926,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             </thead>
             <tbody>${rows}</tbody>
           </table>
+        </div>
+
+        <div class="add-subject-bar">
+          <button class="add-subject-btn" id="add-subject" type="button">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            Add subject
+          </button>
         </div>
 
         <div class="semester-metrics">
@@ -3865,6 +4015,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             const gradeInput = document.querySelector(`.grade-input[data-subject-index="${index}"]`);
             if (gradeInput) gradeInput.setAttribute("aria-label", `${effectiveSubject(schemeKey, semester, index).name} grade`);
             updateResults();
+            resortIfNeeded(schemeKey, semester); // a different code may change the order
           }
         });
         select.setOptions([{
@@ -3882,6 +4033,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
       inputs.forEach(input => {
         const index = Number(input.dataset.subjectIndex);
+        const addedId = input.dataset.addedId;
+        const storeGrade = value => addedId
+          ? setAddedGrade(schemeKey, semester.id, addedId, value)
+          : setStoredGrade(schemeKey, semester.id, index, value);
 
         input.addEventListener("beforeinput", event => {
           if (event.inputType === "insertText" && event.data && /[^a-zA-Z]/.test(event.data)) {
@@ -3898,14 +4053,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
           if (value.length === 1 && !prefixes.has(value)) {
             input.value = "";
-            setStoredGrade(schemeKey, semester.id, index, "");
+            storeGrade("");
             flashInvalid(input);
             updateResults();
             return;
           }
 
           if (value.length === 2 && !isValidGrade(value)) {
-            setStoredGrade(schemeKey, semester.id, index, "");
+            storeGrade("");
             replayAnimation(input, "grade-shake");
             input.classList.add("invalid");
             input.setAttribute("aria-invalid", "true");
@@ -3917,7 +4072,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           input.setAttribute("aria-invalid", "false");
 
           if (isValidGrade(value)) {
-            setStoredGrade(schemeKey, semester.id, index, value);
+            storeGrade(value);
             replayAnimation(input, "grade-pop");
             updateResults();
 
@@ -3930,7 +4085,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               }, 0);
             }
           } else {
-            setStoredGrade(schemeKey, semester.id, index, "");
+            storeGrade("");
             updateResults();
           }
         });
@@ -3938,14 +4093,125 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         input.addEventListener("focus", () => input.select());
       });
 
-      document.querySelectorAll("#semester-view .edit-field").forEach(field => wireEditField(field, schemeKey, semester));
+      document.querySelectorAll("#semester-view .edit-field").forEach(field => {
+        if (field.dataset.addedId) wireAddedField(field, schemeKey, semester);
+        else wireEditField(field, schemeKey, semester);
+      });
+
+      // Remove / restore a syllabus subject, delete an added one.
+      document.querySelectorAll("#semester-view [data-row-action]").forEach(button => {
+        button.addEventListener("click", () => {
+          const action = button.dataset.rowAction;
+          const removed = state.removed[schemeKey] || (state.removed[schemeKey] = {});
+          let focusKey = button.dataset.row;
+          if (action === "remove") {
+            removed[keyFor(semester.id, Number(button.dataset.subjectIndex))] = true;
+          } else if (action === "restore") {
+            delete removed[keyFor(semester.id, Number(button.dataset.subjectIndex))];
+          } else if (action === "delete-added") {
+            const list = addedSubjects(schemeKey, semester.id);
+            const at = list.findIndex(entry => String(entry.id) === button.dataset.addedId);
+            if (at >= 0) list.splice(at, 1);
+            if (!list.length) delete state.added[schemeKey][semester.id];
+            focusKey = null;
+          }
+          render();
+          refreshSubmitState();
+          const target = focusKey && document.querySelector(`#semester-view [data-row="${focusKey}"].row-action, #semester-view [data-row="${focusKey}"] .row-action`);
+          (target || document.getElementById("add-subject")).focus({ preventScroll: true });
+        });
+      });
+
+      document.getElementById("add-subject").addEventListener("click", () => {
+        const all = state.added[schemeKey] || (state.added[schemeKey] = {});
+        const list = all[semester.id] || (all[semester.id] = []);
+        const id = nextAddedId(schemeKey);
+        list.push({ id, code: "", name: "", credits: null, grade: "" });
+        render();
+        refreshSubmitState();
+        const box = document.querySelector(`#semester-view .edit-code[data-row="a${id}"]`);
+        if (box) {
+          box.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          box.focus({ preventScroll: true });
+        }
+      });
 
       document.getElementById("reset-semester").addEventListener("click", () => {
         semester.subjects.forEach((subject, index) => {
           if (!subject.audit) setStoredGrade(schemeKey, semester.id, index, "");
         });
-        clearSemesterEdits(schemeKey, semester.id); // Reset also restores the original subject details
+        // Reset also restores the syllabus: original details, removed subjects back, added ones gone.
+        clearSemesterEdits(schemeKey, semester.id);
+        Object.keys(state.removed[schemeKey] || {}).forEach(key => {
+          if (key.split(":")[0] === String(semester.id)) delete state.removed[schemeKey][key];
+        });
+        if (state.added[schemeKey]) delete state.added[schemeKey][semester.id];
         render();
+      });
+    }
+
+    // Re-draws the table when a code change puts the subjects in a different order,
+    // keeping the cursor in the box the student moved to.
+    function resortIfNeeded(schemeKey, semester) {
+      const wanted = semesterRows(schemeKey, semester).map(row => row.key).join(",");
+      const shown = [...document.querySelectorAll("#semester-view tbody tr")].map(tr => tr.dataset.row).join(",");
+      if (wanted === shown) return;
+      setTimeout(() => {
+        const active = document.activeElement;
+        const inTable = active && active.closest && active.closest("#semester-view tbody");
+        const rowKey = inTable ? active.dataset.row : null;
+        const kind = inTable ? (active.dataset.field || (active.classList.contains("grade-input") ? "grade" : "")) : "";
+        render();
+        if (!rowKey) return;
+        const selector = kind === "grade"
+          ? `#semester-view .grade-input[data-row="${rowKey}"]`
+          : `#semester-view .edit-field[data-row="${rowKey}"][data-field="${kind}"]`;
+        const again = document.querySelector(selector);
+        if (again) again.focus({ preventScroll: true });
+      }, 0);
+    }
+
+    // Boxes of a subject the student added: the row is red; credits must be a number.
+    function wireAddedField(field, schemeKey, semester) {
+      const id = field.dataset.addedId;
+      const name = field.dataset.field;
+      if (field.tagName === "TEXTAREA") requestAnimationFrame(() => autoGrow(field));
+      field.addEventListener("input", () => {
+        const entry = findAddedSubject(schemeKey, semester.id, id);
+        if (!entry) return;
+        if (name === "credits") {
+          const typed = field.value.trim();
+          const value = typed === "" ? null : parseCredits(typed);
+          field.classList.toggle("invalid", value === null);
+          field.setAttribute("aria-invalid", String(value === null));
+          if (value === null && typed !== "") return; // keep the last valid credits
+          entry.credits = value;
+          refreshSemesterCredits(schemeKey, semester);
+        } else if (name === "code") {
+          const value = field.value.replace(/\s+/g, "").toUpperCase();
+          if (value !== field.value) {
+            const at = field.selectionStart;
+            field.value = value;
+            try { field.setSelectionRange(at, at); } catch {}
+          }
+          entry.code = value;
+        } else {
+          if (/\n/.test(field.value)) field.value = field.value.replace(/\s*\n\s*/g, " ");
+          autoGrow(field);
+          entry.name = cleanText(field.value);
+        }
+        updateResults();
+      });
+      field.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); field.blur(); }
+      });
+      field.addEventListener("blur", () => {
+        const entry = findAddedSubject(schemeKey, semester.id, id);
+        if (entry && name === "credits") {
+          field.value = entry.credits === null ? "" : String(entry.credits);
+          field.classList.toggle("invalid", entry.credits === null);
+        }
+        if (name === "code") resortIfNeeded(schemeKey, semester);
       });
     }
 
@@ -3954,6 +4220,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
     }
+    // Names wrap differently when the screen width changes (e.g. a phone is rotated).
+    window.addEventListener("resize", () => {
+      document.querySelectorAll("#semester-view textarea.edit-field").forEach(autoGrow);
+    });
 
     // Shows the current values (with edits) in a row's boxes and marks changed ones in red.
     function refreshEditFields(schemeKey, semester, index) {
@@ -3973,7 +4243,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     function refreshSemesterCredits(schemeKey, semester) {
       const total = semesterCredits(semester, schemeKey);
-      const graded = semester.subjects.filter(subject => !subject.audit).length;
+      const graded = countedRows(semesterRows(schemeKey, semester)).length;
       const meta = document.getElementById("semester-meta");
       if (meta) meta.textContent = `${total} GPA credits · ${graded} graded subjects`;
       const metric = document.getElementById("metric-sem-credits");
@@ -4030,6 +4300,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         field.classList.remove("invalid");
         field.setAttribute("aria-invalid", "false");
         refreshEditFields(schemeKey, semester, index);
+        if (name === "code") resortIfNeeded(schemeKey, semester);
       });
     }
 
@@ -4050,17 +4321,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       let gradePoints = 0;
       let hasFail = false;
 
-      const gradable = semester.subjects.filter(subject => !subject.audit);
+      const gradable = countedRows(semesterRows(schemeKey, semester));
 
-      semester.subjects.forEach((subject, index) => {
-        if (subject.audit) return;
-
-        const grade = getStoredGrade(schemeKey, semester.id, index);
-        if (!isValidGrade(grade, schemeKey)) return;
-
+      gradable.forEach(row => {
+        if (!isValidGrade(row.grade, schemeKey)) return;
         entered++;
-        gradePoints += effectiveSubject(schemeKey, semester, index).credits * GRADE_POINTS[grade];
-        if (grade === "FF") hasFail = true;
+        gradePoints += row.credits * GRADE_POINTS[row.grade];
+        if (row.grade === "FF") hasFail = true;
       });
 
       const complete = entered === gradable.length;
@@ -4079,7 +4346,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     // A semester is blank when no grade at all has been entered for any of its subjects.
     function isSemesterBlank(schemeKey, semester) {
-      return semester.subjects.every((subject, index) => !getStoredGrade(schemeKey, semester.id, index));
+      return countedRows(semesterRows(schemeKey, semester)).every(row => !row.grade);
     }
 
     // Semesters whose every graded subject has a grade (shown in the marksheet dialog).
@@ -4841,6 +5108,38 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
     }
 
+    // Tag 7: syllabus subjects removed by the student ([semester, index, syllabus code]) and
+    // subjects the student added ([semester, code, name, credits, grade]).
+    const TAG_SUBJECT_LIST = 7;
+
+    function pushSubjectListSections(pushSection) {
+      SCHEME_KEYS.forEach(schemeKey => {
+        const removed = Object.keys(state.removed[schemeKey] || {}).map(key => {
+          const [semesterId, index] = key.split(":").map(Number);
+          const semester = CURRICULA[schemeKey].semesters.find(item => item.id === semesterId);
+          const subject = semester && semester.subjects[index];
+          return subject ? [semesterId, index, baseSubject(subject).code] : null;
+        }).filter(Boolean);
+        const added = [];
+        Object.entries(state.added[schemeKey] || {}).forEach(([semesterId, list]) => list.forEach(entry => {
+          added.push([Number(semesterId), entry.code || "", entry.name || "", entry.credits ?? null, entry.grade || ""]);
+        }));
+        if (!removed.length && !added.length) return;
+        const payload = [];
+        pushSchemeRef(payload, schemeKey);
+        pushVstr(payload, JSON.stringify({ r: removed, a: added }));
+        pushSection(TAG_SUBJECT_LIST, payload);
+      });
+    }
+
+    function readSubjectListSection(section, result) {
+      const schemeKey = readSchemeRef(section);
+      try {
+        const data = JSON.parse(readVstr(section));
+        if (data && typeof data === "object") (result.subjectLists || (result.subjectLists = {}))[schemeKey] = data;
+      } catch { /* unreadable: ignored */ }
+    }
+
     function readSubjectEditSection(section, result) {
       const schemeKey = readSchemeRef(section);
       try {
@@ -4928,6 +5227,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
       pushSemesterExamSections(pushSection);
       pushSubjectEditSections(pushSection);
+      pushSubjectListSections(pushSection);
 
       const details = encodeDetailsPayload(false); // identical bytes to the original v6
       if (details) pushSection(V6_TAG_DETAILS, details);
@@ -5099,6 +5399,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
       pushSemesterExamSections(pushSection);
       pushSubjectEditSections(pushSection);
+      pushSubjectListSections(pushSection);
       const details = encodeDetailsPayload(true);
       if (details) pushSection(V6_TAG_DETAILS, details);
       return SHARE_CODEC.encode(out);
@@ -5241,6 +5542,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           readSemesterExamSection(section, result);
         } else if (tag === TAG_SUBJECT_EDITS) {
           readSubjectEditSection(section, result);
+        } else if (tag === TAG_SUBJECT_LIST) {
+          readSubjectListSection(section, result);
         } else if (tag === V6_TAG_DETAILS) {
           result.details = parseV7Details(section);
         }
@@ -5266,6 +5569,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         Object.entries((target.edits && target.edits[schemeKey]) || {}).forEach(([key, entry]) => {
           parts.push(`C:${schemeKey}:${key}:${entry.code ?? ""}|${entry.name ?? ""}|${entry.credits ?? ""}`);
         });
+        Object.keys((target.removed && target.removed[schemeKey]) || {}).forEach(key => parts.push(`R:${schemeKey}:${key}`));
+        Object.entries((target.added && target.added[schemeKey]) || {}).forEach(([semesterId, list]) => list.forEach((entry, n) => {
+          parts.push(`N:${schemeKey}:${semesterId}:${n}:${entry.code}|${entry.name}|${entry.credits ?? ""}|${entry.grade}`);
+        }));
       });
       const d = details || {};
       parts.push(`D:${d.exam || ""}|${d.prn || ""}|${d.name || ""}|${d.year || ""}`);
@@ -5325,6 +5632,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           readSemesterExamSection(section, result);
         } else if (tag === TAG_SUBJECT_EDITS) {
           readSubjectEditSection(section, result);
+        } else if (tag === TAG_SUBJECT_LIST) {
+          readSubjectListSection(section, result);
         } else if (tag === V6_TAG_DETAILS) {
           const details = { exam: "", prn: "", name: "", year: "" };
           const flags = section.u8();
@@ -5657,6 +5966,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         target.selections[schemeKey] = {};
         target.exams[schemeKey] = {};
         target.edits[schemeKey] = {};
+        target.removed[schemeKey] = {};
+        target.added[schemeKey] = {};
       });
 
       Object.entries(shared.schemes).forEach(([schemeKey, data]) => {
@@ -5708,6 +6019,32 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           if (typeof name === "string" && cleanText(name)) entry.name = cleanText(name).slice(0, 120);
           if (typeof credits === "number" && parseCredits(String(credits)) !== null && !subject.audit) entry.credits = credits;
           if (Object.keys(entry).length) target.edits[schemeKey][editKey(semesterId, index, optionIndex)] = entry;
+        });
+      });
+
+      // Removed and added subjects (tag 7).
+      Object.entries(shared.subjectLists || {}).forEach(([schemeKey, data]) => {
+        if (!CURRICULA[schemeKey]) return;
+        (Array.isArray(data.r) ? data.r : []).forEach(item => {
+          if (!Array.isArray(item)) return;
+          const [semesterId, index, baseCode] = item;
+          const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
+          const subject = semester && semester.subjects[index];
+          if (subject && baseSubject(subject).code === baseCode) target.removed[schemeKey][keyFor(semesterId, index)] = true;
+        });
+        let id = 0;
+        (Array.isArray(data.a) ? data.a : []).forEach(item => {
+          if (!Array.isArray(item)) return;
+          const [semesterId, code, name, credits, grade] = item;
+          if (!CURRICULA[schemeKey].semesters.some(x => x.id === semesterId)) return;
+          const entry = {
+            id: ++id,
+            code: String(code || "").replace(/\s+/g, "").toUpperCase().slice(0, 20),
+            name: cleanText(String(name || "")).slice(0, 120),
+            credits: typeof credits === "number" && parseCredits(String(credits)) !== null ? credits : null,
+            grade: allowedGrades(schemeKey).includes(grade) ? grade : ""
+          };
+          (target.added[schemeKey][semesterId] || (target.added[schemeKey][semesterId] = [])).push(entry);
         });
       });
 
@@ -6394,10 +6731,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       tbody.replaceChildren();
 
       const reportPage = document.getElementById("grade-report-page");
-      reportPage.classList.toggle("report-dense", semester.subjects.length >= 11);
+      const reportRows = semesterRows(schemeKey, semester).filter(row => !row.removed);
+      reportPage.classList.toggle("report-dense", reportRows.length >= 11);
 
-      semester.subjects.forEach((subject, index) => {
-        const item = resolvedReportSubject(schemeKey, semester, subject, index);
+      reportRows.forEach(entry => {
+        const item = { code: entry.code, name: entry.name, credits: entry.audit ? 0 : entry.credits, grade: entry.grade };
         const row = document.createElement("tr");
 
         const codeCell = document.createElement("td");
@@ -8230,7 +8568,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // True once the user has entered any grade, examination or student detail
     // (typed, or loaded from a shared link).
     function hasUserInput() {
-      const anyGrade = Object.values(state.grades).some(grades => Object.keys(grades).length > 0);
+      const anyGrade = Object.values(state.grades).some(grades => Object.keys(grades).length > 0) ||
+        Object.values(state.added).some(bySemester => Object.keys(bySemester || {}).length > 0) ||
+        Object.values(state.removed).some(removed => Object.keys(removed || {}).length > 0) ||
+        Object.values(state.edits).some(edits => Object.keys(edits || {}).length > 0);
       const anyExam = Object.values(state.exams).some(exams => Object.keys(exams).length > 0);
       const anyDetail = ["report-prn", "report-student-name"].some(id => {
         const field = document.getElementById(id);
