@@ -3086,7 +3086,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       </ol>
       <div class="warn-actions">
         <button class="report-action-secondary" id="download-warning-cancel" type="button">Cancel</button>
-        <button class="report-action-primary warn-accept" id="download-warning-accept" type="button" disabled>I understand (15)</button>
+        <button class="report-action-primary warn-accept" id="download-warning-accept" type="button" disabled>I understand (5)</button>
       </div>
     </div>
   </div>
@@ -8495,7 +8495,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     shareButton.addEventListener("click", copyShareLink);
 
     // ---- Download warning (once per page load) -------------------------------------
-    const DOWNLOAD_WARNING_SECONDS = 15;
+    const DOWNLOAD_WARNING_SECONDS = 5;
     let downloadWarningTimer = null;
     let downloadWarningReturnFocus = null;
 
