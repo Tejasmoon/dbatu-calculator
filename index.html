@@ -3419,25 +3419,26 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           {
             id: 3,
             subjects: [
-              { code: "BTBS301", name: "Engineering Mathematics - III", credits: 4 },
+              { code: "BTBS301", name: "Engineering Mathematics – III", credits: 4 },
               { code: "BTCOC302", name: "Discrete Mathematics", credits: 4 },
               { code: "BTCOC303", name: "Data Structures", credits: 4 },
               { code: "BTCOC304", name: "Computer Architecture & Organization", credits: 4 },
               { code: "BTCOC305B", name: "Object Oriented Programming in Java", credits: 4 },
               { code: "BTCOL306", name: "Data Structures Lab & Object Oriented Programming Lab", credits: 2 },
-              { code: "BTCOS307", name: "Seminar-I", credits: 2 },
-              { code: "BTES211P", name: "Field Training / Internship / Industrial Training – I Evaluation", credits: 0, audit: true },
-              { code: "BTHM301", name: "Constitution of India", credits: 0, audit: true }
-            ]
+              { code: "BTCOS307", name: "Seminar – I", credits: 2 },
+              { code: "BTES211P", name: "Field Training / Internship / Industrial Training Evaluation", credits: 0, audit: true }
+            ],
+            // No longer in the syllabus. Listed so share links made while it was here still open.
+            retired: ["BTHM301"]
           },
           {
             id: 4,
             subjects: [
-              { code: "BTBSC404", name: "Probability and Statistics", credits: 3 },
+              { code: "BTBSC404", name: "Probability Theory and Random Processes", credits: 3 },
               { code: "BTCOC401", name: "Design & Analysis of Algorithms", credits: 4 },
               { code: "BTCOC402", name: "Operating Systems", credits: 4 },
               { code: "BTCOL406", name: "Operating Systems & Python Programming Lab", credits: 3 },
-              { code: "BTCOS407", name: "Seminar-II", credits: 2 },
+              { code: "BTCOS407", name: "Seminar – II", credits: 2 },
               { code: "BTES405", name: "Digital Logic Design & Microprocessors", credits: 4 },
               { code: "BTHM403", name: "Basic Human Rights", credits: 3 },
               { code: "BTUHV34", name: "Universal Human Values - II", credits: 3 }
@@ -3447,12 +3448,12 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             id: 5,
             subjects: [
               { code: "BTCOC501", name: "Database Systems", credits: 4 },
-              { code: "BTCOC502", name: "Theory of Computations", credits: 4 },
+              { code: "BTCOC502", name: "Theory of Computation", credits: 4 },
               { code: "BTCOC503", name: "Software Engineering", credits: 4 },
               { code: "BTCOE504A", name: "Human Computer Interaction", credits: 3 },
-              { code: "BTCOF408", name: "Field Training / Internship / Industrial Training - II (Evaluation)", credits: 0, audit: true },
-              { code: "BTCOL506", name: "Database System and Software Engineering Lab", credits: 2 },
-              { code: "BTCOM507", name: "Mini Project I", credits: 2 },
+              { code: "BTCOF408", name: "Field Training / Internship / Industrial Training Evaluation", credits: 0, audit: true },
+              { code: "BTCOL506", name: "Database Systems & Software Engineering Lab", credits: 2 },
+              { code: "BTCOM507", name: "Mini-project – I", credits: 2 },
               { code: "BTHM505B", name: "Business Communication", credits: 3 }
             ]
           },
@@ -3464,7 +3465,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               { code: "BTCOC603", name: "Machine Learning", credits: 4 },
               { code: "BTCOE604B", name: "Internet of Things", credits: 3 },
               { code: "BTCOL606", name: "Competitive Programming & Machine Learning Lab", credits: 3 },
-              { code: "BTCOM607", name: "Mini-Project – II", credits: 2 },
+              { code: "BTCOM607", name: "Mini-project – II", credits: 2 },
               {
                 credits: 3,
                 elective: true,
@@ -3484,15 +3485,15 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               { code: "BTCOE704", name: "Cryptography and Network Security", credits: 3 },
               { code: "BTCOE705", name: "Deep Learning", credits: 3 },
               { code: "BTCOL707", name: "Artificial Intelligence & Cloud Computing Lab", credits: 2 },
-              { code: "BTCOS708", name: "Project Phase-I", credits: 2 },
+              { code: "BTCOS708", name: "Project Phase – I", credits: 2 },
               { code: "BTHM706", name: "Foreign Language Studies", credits: 0, audit: true },
-              { code: "BTCOF608", name: "Field Training Evaluation", credits: 0, audit: true }
+              { code: "BTCOF608", name: "Field Training / Internship / Industrial Training", credits: 0, audit: true }
             ]
           },
           {
             id: 8,
             subjects: [
-              { code: "BTCOF801", name: "Project Phase-II / Internship", credits: 12 }
+              { code: "BTCOF801", name: "Project phase – II (In-house) / Internship and Project in Industry", credits: 12 }
             ]
           }
         ]
@@ -5384,6 +5385,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         } else if (subject.code) {
           items.push({ code: subject.code, index, optionIndex: -1, subject });
         }
+      });
+      // Codes taken out of the syllabus stay in the list (with no subject behind them),
+      // so links made while they were part of the semester still match exactly.
+      (semester.retired || []).forEach(code => {
+        items.push({ code, index: -1, optionIndex: -1, subject: { code, audit: true, retired: true } });
       });
       items.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
       items.forEach(item => { item.hash = v7ItemHash(item.code); });
