@@ -386,6 +386,7 @@
       box-shadow: 0 0 0 3px rgba(17,24,39,.08);
     }
 
+    .grade-input.is-edited { color: #b91c1c; border-color: #ef4444; background: #fef2f2; }
     .grade-input.invalid {
       border-color: #dc2626;
       background: #fff7f7;
@@ -703,7 +704,7 @@
       tr.row-removed, tr.row-added { box-shadow: inset 3px 0 0 #dc2626; }
       tr.row-removed td:first-child, tr.row-added td:first-child { box-shadow: none; }
       tr.row-removed { background: #fef2f2; }
-      tr.row-added { background: #fff5f5; }
+    tr.row-added { background: #fff5f5; }
       .add-subject-bar { padding: 10px 11px; }
       .grade-input { width: 100%; max-width: 66px; padding: 7px 3px; font-size: 13px; }
       .audit-grade { min-width: 54px; padding: 7px 4px; font-size: 12px; }
@@ -3636,7 +3637,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const slot = subject.elective ? (edits[editKey(semester.id, subjectIndex)] || {}) : own;
       const code = own.code !== undefined ? own.code : base.code;
       const name = own.name !== undefined ? own.name : base.name;
-      const credits = subject.audit ? 0 : (slot.credits !== undefined ? slot.credits : base.credits);
+      const credits = slot.credits !== undefined ? slot.credits : base.credits;
       return {
         code, name, credits, audit: Boolean(subject.audit), base, optionIndex,
         changed: { code: code !== base.code, name: name !== base.name, credits: credits !== base.credits }
@@ -3686,10 +3687,25 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return addedSubjects(schemeKey, semesterId).find(entry => String(entry.id) === String(id)) || null;
     }
 
-    // Alphabetical by subject code (numbers in natural order); subjects without a code go last.
+    // Subjects are ordered by the ending number of their code: the last two digits of the
+    // last group of digits (BTBS101 → 01, BTBS102P → 02, BTES211P → 11, BTCOF408 → 08).
+    // Codes without a number go after those with one, and subjects without a code go last.
+    // Equal endings fall back to the full number, then the code.
+    function codeNumber(code) {
+      const groups = String(code).match(/\d+/g);
+      return groups ? Number(groups[groups.length - 1]) : null;
+    }
+
     function compareCodes(a, b) {
       const emptyA = !a, emptyB = !b;
       if (emptyA || emptyB) return emptyA === emptyB ? 0 : (emptyA ? 1 : -1);
+      const numA = codeNumber(a), numB = codeNumber(b);
+      if ((numA === null) !== (numB === null)) return numA === null ? 1 : -1;
+      if (numA !== null) {
+        const endA = numA % 100, endB = numB % 100;
+        if (endA !== endB) return endA - endB;
+        if (numA !== numB) return numA - numB;
+      }
       return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
     }
 
@@ -3700,9 +3716,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const eff = effectiveSubject(schemeKey, semester, index);
         return {
           kind: "base", key: `b${index}`, order: index, index, subject, eff,
-          audit: Boolean(subject.audit), removed: isRemoved(schemeKey, semester.id, index),
+          // An audit subject stays out of the GPA while it has 0 credits; given credits, it counts.
+          audit: Boolean(subject.audit) && !eff.credits, auditSubject: Boolean(subject.audit),
+          removed: isRemoved(schemeKey, semester.id, index),
           code: eff.code, name: eff.name, credits: eff.credits, creditsMissing: false,
-          grade: subject.audit ? "AU" : getStoredGrade(schemeKey, semester.id, index)
+          grade: auditGrade(schemeKey, semester.id, index, subject)
         };
       });
       addedSubjects(schemeKey, semester.id).forEach((entry, n) => rows.push({
@@ -3714,6 +3732,12 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         grade: entry.grade || ""
       }));
       return rows.sort((a, b) => compareCodes(a.code, b.code) || a.order - b.order);
+    }
+
+    // Audit subjects show "AU" unless the student typed another grade.
+    function auditGrade(schemeKey, semesterId, index, subject) {
+      const stored = getStoredGrade(schemeKey, semesterId, index);
+      return subject.audit ? (stored || "AU") : stored;
     }
 
     // Subjects that count: not removed, not audit.
@@ -3793,8 +3817,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                 <button class="row-action row-remove" type="button" ${attrs} title="Remove this subject" aria-label="Remove ${escapeHtml(label || "subject")}">
                   <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                 </button>`;
-      const gradeInput = (attrs, grade, label) => `
-              <input class="grade-input" type="text" maxlength="2" inputmode="text" autocomplete="off"
+      const gradeInput = (attrs, grade, label, edited = false) => `
+              <input class="grade-input${edited ? " is-edited" : ""}" type="text" maxlength="2" inputmode="text" autocomplete="off"
                      autocapitalize="characters" spellcheck="false" placeholder="Grade" value="${escapeHtml(grade)}"
                      ${attrs} aria-label="${escapeHtml(label || "Subject")} grade" aria-invalid="false">`;
 
@@ -3853,10 +3877,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                   ${nameInput(index, eff)}
                   ${removeButton(`data-row-action="remove" data-subject-index="${index}" data-row="b${index}"`, eff.name)}
                 </div>
-                <div class="audit-note">Audit / non-credit — excluded from GPA</div>
+                <div class="audit-note" data-audit-note="${index}">${auditNoteText(row.credits)}</div>
               </td>
-              <td class="credits">0</td>
-              <td class="grade-cell"><span class="audit-grade">AU</span></td>
+              <td class="credits">${creditsInput(index, eff)}</td>
+              <td class="grade-cell">${gradeInput(`data-subject-index="${index}" data-row="b${index}" data-audit="1"`, row.grade, eff.name, row.grade !== "AU")}</td>
             </tr>
           `;
         }
@@ -4034,9 +4058,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       inputs.forEach(input => {
         const index = Number(input.dataset.subjectIndex);
         const addedId = input.dataset.addedId;
-        const storeGrade = value => addedId
-          ? setAddedGrade(schemeKey, semester.id, addedId, value)
-          : setStoredGrade(schemeKey, semester.id, index, value);
+        const isAudit = Boolean(input.dataset.audit);
+        const grades = isAudit ? [...allowedGrades(), "AU"] : allowedGrades();
+        const validHere = value => grades.includes(value);
+        const storeGrade = value => {
+          if (addedId) setAddedGrade(schemeKey, semester.id, addedId, value);
+          else setStoredGrade(schemeKey, semester.id, index, isAudit && value === "AU" ? "" : value);
+          if (isAudit) input.classList.toggle("is-edited", Boolean(value) && value !== "AU");
+        };
 
         input.addEventListener("beforeinput", event => {
           if (event.inputType === "insertText" && event.data && /[^a-zA-Z]/.test(event.data)) {
@@ -4049,7 +4078,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const value = normalizeGrade(input.value);
           input.value = value;
 
-          const prefixes = new Set(allowedGrades().map(grade => grade[0]));
+          const prefixes = new Set(grades.map(grade => grade[0]));
 
           if (value.length === 1 && !prefixes.has(value)) {
             input.value = "";
@@ -4059,7 +4088,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             return;
           }
 
-          if (value.length === 2 && !isValidGrade(value)) {
+          if (value.length === 2 && !validHere(value)) {
             storeGrade("");
             replayAnimation(input, "grade-shake");
             input.classList.add("invalid");
@@ -4071,13 +4100,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           input.classList.remove("invalid");
           input.setAttribute("aria-invalid", "false");
 
-          if (isValidGrade(value)) {
+          if (validHere(value)) {
             storeGrade(value);
             replayAnimation(input, "grade-pop");
             updateResults();
 
+            // Jump to the next subject's grade (audit subjects keep their AU unless clicked).
             const currentPosition = inputs.indexOf(input);
-            const next = inputs[currentPosition + 1];
+            const next = inputs.slice(currentPosition + 1).find(box => !box.dataset.audit);
             if (next) {
               setTimeout(() => {
                 next.focus();
@@ -4137,9 +4167,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
 
       document.getElementById("reset-semester").addEventListener("click", () => {
-        semester.subjects.forEach((subject, index) => {
-          if (!subject.audit) setStoredGrade(schemeKey, semester.id, index, "");
-        });
+        semester.subjects.forEach((subject, index) => setStoredGrade(schemeKey, semester.id, index, ""));
         // Reset also restores the syllabus: original details, removed subjects back, added ones gone.
         clearSemesterEdits(schemeKey, semester.id);
         Object.keys(state.removed[schemeKey] || {}).forEach(key => {
@@ -4236,9 +4264,18 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
     }
 
+    function auditNoteText(credits) {
+      return credits ? "Audit subject — counted in GPA because you gave it credits" : "Audit / non-credit — excluded from GPA";
+    }
+
     function markEdited(field, edited, original) {
       field.classList.toggle("is-edited", edited);
       field.title = edited ? `Changed. Original: ${original} (clear the box to restore it)` : "Click to edit";
+    }
+
+    function refreshAuditNote(schemeKey, semester, index) {
+      const note = document.querySelector(`#semester-view [data-audit-note="${index}"]`);
+      if (note) note.textContent = auditNoteText(effectiveSubject(schemeKey, semester, index).credits);
     }
 
     function refreshSemesterCredits(schemeKey, semester) {
@@ -4282,6 +4319,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const eff = effectiveSubject(schemeKey, semester, index);
         markEdited(field, eff.changed[name], eff.base[name]);
         if (name === "credits") refreshSemesterCredits(schemeKey, semester);
+        if (name === "credits") refreshAuditNote(schemeKey, semester, index);
         updateResults();
       });
 
@@ -4289,6 +4327,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         if (event.key === "Enter") { event.preventDefault(); field.blur(); }
         if (event.key === "Escape") {
           setSubjectEdit(schemeKey, semester, index, name, "");
+          if (name === "credits") refreshAuditNote(schemeKey, semester, index);
           field.blur();
           if (name === "credits") refreshSemesterCredits(schemeKey, semester);
           updateResults();
@@ -5124,10 +5163,18 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         Object.entries(state.added[schemeKey] || {}).forEach(([semesterId, list]) => list.forEach(entry => {
           added.push([Number(semesterId), entry.code || "", entry.name || "", entry.credits ?? null, entry.grade || ""]);
         }));
-        if (!removed.length && !added.length) return;
+        // Grades typed for audit subjects (the usual grade sections skip audit subjects).
+        const auditGrades = [];
+        CURRICULA[schemeKey].semesters.forEach(semester => semester.subjects.forEach((subject, index) => {
+          const grade = subject.audit ? getStoredGrade(schemeKey, semester.id, index) : "";
+          if (grade) auditGrades.push([semester.id, index, subject.code, grade]);
+        }));
+        if (!removed.length && !added.length && !auditGrades.length) return;
         const payload = [];
         pushSchemeRef(payload, schemeKey);
-        pushVstr(payload, JSON.stringify({ r: removed, a: added }));
+        const data = { r: removed, a: added };
+        if (auditGrades.length) data.g = auditGrades;
+        pushVstr(payload, JSON.stringify(data));
         pushSection(TAG_SUBJECT_LIST, payload);
       });
     }
@@ -6017,7 +6064,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const entry = {};
           if (typeof code === "string" && code.trim()) entry.code = code.replace(/\s+/g, "").toUpperCase().slice(0, 20);
           if (typeof name === "string" && cleanText(name)) entry.name = cleanText(name).slice(0, 120);
-          if (typeof credits === "number" && parseCredits(String(credits)) !== null && !subject.audit) entry.credits = credits;
+          if (typeof credits === "number" && parseCredits(String(credits)) !== null) entry.credits = credits;
           if (Object.keys(entry).length) target.edits[schemeKey][editKey(semesterId, index, optionIndex)] = entry;
         });
       });
@@ -6031,6 +6078,15 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
           const subject = semester && semester.subjects[index];
           if (subject && baseSubject(subject).code === baseCode) target.removed[schemeKey][keyFor(semesterId, index)] = true;
+        });
+        (Array.isArray(data.g) ? data.g : []).forEach(item => {
+          if (!Array.isArray(item)) return;
+          const [semesterId, index, baseCode, grade] = item;
+          const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
+          const subject = semester && semester.subjects[index];
+          if (subject && subject.audit && subject.code === baseCode && allowedGrades(schemeKey).includes(grade)) {
+            target.grades[schemeKey][keyFor(semesterId, index)] = grade;
+          }
         });
         let id = 0;
         (Array.isArray(data.a) ? data.a : []).forEach(item => {
@@ -6161,7 +6217,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         code: edited.code,
         name: edited.name,
         credits: edited.credits,
-        grade: subject.audit ? "AU" : getStoredGrade(schemeKey, semester.id, index)
+        grade: auditGrade(schemeKey, semester.id, index, subject)
       };
     }
 
@@ -6735,7 +6791,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       reportPage.classList.toggle("report-dense", reportRows.length >= 11);
 
       reportRows.forEach(entry => {
-        const item = { code: entry.code, name: entry.name, credits: entry.audit ? 0 : entry.credits, grade: entry.grade };
+        const item = { code: entry.code, name: entry.name, credits: entry.credits, grade: entry.grade };
         const row = document.createElement("tr");
 
         const codeCell = document.createElement("td");
@@ -7541,6 +7597,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return {
         info,
         subjects,
+        noBlankRows: true, // only the subjects themselves; no empty rows (e.g. after removing one)
         performance,
         sgpa: document.getElementById("pdf-sgpa").textContent.trim() || "-",
         cgpa: document.getElementById("pdf-cgpa").textContent.trim() || "-",
@@ -8624,7 +8681,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     function invalidGradeInputs() {
       return [...document.querySelectorAll("#semester-view .grade-input")].filter(input => {
         const value = normalizeGrade(input.value);
-        return value && !isValidGrade(value);
+        return value && !isValidGrade(value) && !(input.dataset.audit && value === "AU");
       });
     }
 
@@ -8633,8 +8690,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       state.activeScheme = problem.schemeKey;
       state.activeSemester[problem.schemeKey] = problem.semester.id;
       render();
+      // Audit subjects with 0 credits need no grade.
+      const counted = new Set(countedRows(semesterRows(problem.schemeKey, problem.semester)).map(row => row.key));
       const input = [...document.querySelectorAll("#semester-view .grade-input")]
-        .find(box => !isValidGrade(normalizeGrade(box.value)));
+        .find(box => counted.has(box.dataset.row) && !isValidGrade(normalizeGrade(box.value)));
       if (!input) return;
       input.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
       input.focus({ preventScroll: true });
@@ -9855,7 +9914,7 @@ function paintGradeReport(ctx,pageWidth,pageHeight,model){
  ctx.fillText('(Affiliated to Dr. Babasaheb Ambedkar Technological University, Lonere)',384,182,628);ctx.textAlign='left';
  center('PROVISIONAL SEMESTER GRADE SHEET',384,222,17,true);
  const x=80;let y=262;for(const [label,value] of model.info){font(15);ctx.fillText(label.toUpperCase(),x,y);font(15,true);ctx.fillText(':',232,y);const lines=safeWrap(ctx,String(value),440);lines.forEach((v,i)=>ctx.fillText(v,243,y+i*17));y+=Math.max(28,lines.length*17+9)}
- const w=[132,348,66,62],n=Math.max(9,model.subjects.length),top=Math.max(y+6,464);
+ const w=[132,348,66,62],n=model.noBlankRows?Math.max(1,model.subjects.length):Math.max(9,model.subjects.length),top=Math.max(y+6,464);
  font(14);
  const linesByRow=Array.from({length:n},(_,i)=>safeWrap(ctx,(model.subjects[i]?.name||'').toUpperCase(),w[1]-14));
  const leading=16,extra=linesByRow.reduce((sum,lines)=>sum+(lines.length-1)*leading,0);
