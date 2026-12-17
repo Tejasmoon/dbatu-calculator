@@ -3082,7 +3082,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         <li><strong>Ensure all the grades are correctly entered.</strong></li>
         <li>You will be <strong>responsible for your own loss</strong> if any grades are incorrectly entered.</li>
         <li><strong>Double-check once again</strong> all the subjects and their grades.</li>
-        <li>Saving as <strong>PDF or JPG will automatically submit</strong> your grades to the college.</li>
       </ol>
       <div class="warn-actions">
         <button class="report-action-secondary" id="download-warning-cancel" type="button">Cancel</button>
@@ -8052,7 +8051,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (!reportDetailsReady(semesterId)) return;
       const submission = await submitBeforeDownload();
       if (!submission) return;
-      const note = submission === "submitted" ? "Submitted to college. " : "";
+      const note = "";
       setExportBusy(true, `Rendering Semester ${semesterId} JPG at ${JPG_EXPORT_DPI} DPI…`);
 
       await withReportSemester(semesterId, async () => {
@@ -8077,8 +8076,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Old Calculator: the PDF downloads directly from its card (no verify popup).
       const submission = await submitBeforeDownload();
       if (!submission) return;
-      const note = submission === "submitted" ? "Submitted to college. " : "";
-      setExportBusy(true, pdfResourcesPromise
+      const note = "";
+      setExportBusy(true, pdfResourcesPromise || typeof window.portalPaintGradeReport === "function"
         ? `Creating Semester ${semesterId} PDF…`
         : "Preparing fonts for the PDF (first time only)…");
 
@@ -8302,10 +8301,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     }
 
     // Returns true when the grades may be submitted; otherwise explains why and returns false.
-    function gradesReadyToSubmit(prefix = "") {
+    function gradesReadyToSubmit(prefix = "", verb = "submitting") {
       const invalid = invalidGradeInputs();
       if (invalid.length) {
-        showSnackbar(`${prefix}Correct or clear the grade marked in red before submitting.`, true, 6000);
+        showSnackbar(`${prefix}Correct or clear the grade marked in red before ${verb}.`, true, 6000);
         invalid[0].focus();
         replayAnimation(invalid[0], "grade-shake");
         return false;
@@ -8317,13 +8316,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           `${CURRICULA[item.schemeKey].label} Sem ${item.semester.id} (${item.missing} missing)`;
         const shown = incomplete.slice(0, 3).map(label).join(", ");
         const more = incomplete.length > 3 ? ` and ${incomplete.length - 3} more` : "";
-        showSnackbar(`${prefix}Enter every grade before submitting: ${shown}${more}.`, true, 8000);
+        showSnackbar(`${prefix}Enter every grade before ${verb}: ${shown}${more}.`, true, 8000);
         goToFirstMissingGrade(incomplete[0]);
         return false;
       }
 
       if (!hasAnyGradedSemester()) {
-        showSnackbar(`${prefix}Enter all the grades of at least one semester before submitting.`, true, 6000);
+        showSnackbar(`${prefix}Enter all the grades of at least one semester before ${verb}.`, true, 6000);
         return false;
       }
       return true;
@@ -8344,14 +8343,22 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return lastSubmittedKey !== null && lastSubmittedKey === submissionStateKey();
     }
 
+    // The button shows "Submitted to College" only after the student pressed it themselves;
+    // a download's quiet submission does not change the button.
+    let manualSubmittedKey = null;
+    let manualSubmitting = false;
+    function isManuallySubmitted() {
+      return isCurrentStateSubmitted() && manualSubmittedKey === lastSubmittedKey;
+    }
+
     // Updates the Submit button and the status line in the download dialog.
     function refreshSubmitState() {
       const button = document.getElementById("submit-share-link");
-      const submitted = isCurrentStateSubmitted();
+      const submitted = isManuallySubmitted();
       if (button) {
         button.disabled = submitInFlight || submitted;
         button.classList.toggle("is-submitted", submitted && !submitInFlight);
-        const state = submitInFlight ? "sending" : submitted ? "done" : "idle";
+        const state = submitInFlight && manualSubmitting ? "sending" : submitted ? "done" : "idle";
         if (button.dataset.state !== state) {
           button.dataset.state = state;
           button.innerHTML = state === "sending"
@@ -8369,11 +8376,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const admin = isAdminMode();
         status.classList.toggle("is-admin", admin);
         status.classList.toggle("is-done", !admin && submitted);
-        status.textContent = admin
-          ? "Admin mode: downloads are not submitted to the college."
-          : submitted
-            ? "Data successfully submitted to the college."
-            : "Saving as PDF or JPG will submit your grades to the college.";
+        // Students are not told that downloading also submits; only staff in admin mode see a note.
+        status.textContent = admin ? "Admin mode: downloads are not submitted to the college." : "";
       }
     }
 
@@ -8381,13 +8385,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // Returns "submitted", "already" (same data was sent earlier this session) or false.
     async function submitToCollege({ automatic = false } = {}) {
       if (submitInFlight) {
-        showSnackbar("A submission is already being sent. Please wait a moment.", false, 3000);
+        showSnackbar(automatic ? "Please wait a moment." : "A submission is already being sent. Please wait a moment.", false, 3000);
         return false;
       }
+      // Downloads submit quietly: their messages talk about the download, never about submitting.
       const prefix = automatic ? "Can't download yet. " : "";
 
       if (!hasUserInput()) {
-        showSnackbar("Nothing to submit yet. Enter your grades first.", true, 4000);
+        showSnackbar(automatic ? "Nothing to download yet. Enter your grades first." : "Nothing to submit yet. Enter your grades first.", true, 4000);
         return false;
       }
 
@@ -8403,10 +8408,19 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (automatic && (invalidGradeInputs().length || incompleteSemesters().length || !hasAnyGradedSemester())) {
         closeGradeReport();
       }
-      if (!gradesReadyToSubmit(prefix)) return false;
+      if (!gradesReadyToSubmit(prefix, automatic ? "downloading" : "submitting")) return false;
 
       if (isCurrentStateSubmitted()) {
-        if (!automatic) showSnackbar("Already submitted to college. Change a grade or detail to submit again.", false, 4500);
+        if (!automatic) {
+          if (isManuallySubmitted()) {
+            showSnackbar("Already submitted to college. Change a grade or detail to submit again.", false, 4500);
+          } else {
+            // Same data already reached the college with a download: confirm without sending it twice.
+            manualSubmittedKey = lastSubmittedKey;
+            showSnackbar("Submitted to college.");
+            refreshSubmitState();
+          }
+        }
         return "already";
       }
 
@@ -8421,19 +8435,23 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
       const key = submissionStateKey();
       submitInFlight = true;
+      manualSubmitting = !automatic;
       refreshSubmitState();
-      showSnackbar(automatic ? "Submitting to college before downloading…" : "Submitting to college…", false, 0);
+      showSnackbar(automatic ? "Preparing your download…" : "Submitting to college…", false, 0);
       try {
         await logShareToGoogleForm(shareUrl, prn, name);
         lastSubmittedKey = key;
-        showSnackbar("Submitted to college.");
+        if (!automatic) manualSubmittedKey = key;
+        showSnackbar(automatic ? "" : "Submitted to college.", false, automatic ? 1 : undefined);
         return "submitted";
       } catch (error) {
         console.warn("Google Form submission failed:", error);
-        showSnackbar(`${prefix}Could not submit to college. Check your connection and try again.`, true, 6000);
+        showSnackbar(automatic ? `${prefix}Check your internet connection and try again.`
+          : "Could not submit to college. Check your connection and try again.", true, 6000);
         return false;
       } finally {
         submitInFlight = false;
+        manualSubmitting = false;
         refreshSubmitState();
       }
     }
@@ -8459,7 +8477,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         showSnackbar("A submission is already being sent. Please wait a moment.", false, 3000);
         return;
       }
-      if (isCurrentStateSubmitted()) {
+      if (isManuallySubmitted()) {
         showSnackbar("Already submitted to college. Change a grade or detail to submit again.", false, 4500);
         return;
       }
