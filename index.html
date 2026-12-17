@@ -6589,6 +6589,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (previewTab) writePreviewTab(previewTab, title, `<div class="msg">Preparing preview…</div>`);
 
       await ensureReportWebFonts();
+      if (window.portalReportLogoReady) await window.portalReportLogoReady();
 
       let rendered;
       try {
@@ -6915,14 +6916,29 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const info = [...document.querySelectorAll("#grade-report-page .report-info tr")].map(row => {
         const cells = [...row.children].map(cell => cell.textContent.trim());
         return [cells[0] || "", cells[2] || "-"];
-      });
+      }).filter(([label]) => label !== "Institute Name"); // the Grade Portal marksheet has no such line
       const subjects = [...document.querySelectorAll("#pdf-subject-rows tr")].map(row => {
         const cells = [...row.children].map(cell => cell.textContent.trim());
         return { code: cells[0] || "-", name: cells[1] || "-", credits: cells[2] || "0", grade: cells[3] || "-" };
       });
+      // Current semester and cumulative credits / grade points (Grade Portal marksheet layout).
+      const performance = (() => {
+        const semester = reportSemesterObject();
+        if (!semester) return ["-", "-", "-", "-", "-", "-"];
+        const schemeKey = state.activeScheme;
+        const sem = semesterState(schemeKey, semester), cum = cumulativeState(schemeKey, semester.id);
+        const f = v => (v === null || v === undefined || !Number.isFinite(Number(v)) ? "-" : Number(v).toFixed(2));
+        const sgpaOk = sem.complete && !sem.hasFail && sem.sgpa !== null;
+        const cumOk = cum && cum.cgpa !== null;
+        return [
+          String(sem.credits), sem.gradePoints === null ? "-" : f(sem.gradePoints), sgpaOk ? formatGpa(sem.sgpa) : "-",
+          cumOk ? String(cum.credits) : "-", cumOk ? f(cum.gradePoints) : "-", cumOk ? formatGpa(cum.cgpa) : "-"
+        ];
+      })();
       return {
         info,
         subjects,
+        performance,
         sgpa: document.getElementById("pdf-sgpa").textContent.trim() || "-",
         cgpa: document.getElementById("pdf-cgpa").textContent.trim() || "-",
         note: "The above statement of marks is prepared on the basis of TR copy received from Dr. Babasaheb Ambedkar Technological University, Lonere, subject to correction, if any."
@@ -6946,6 +6962,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // Draws the report onto any Canvas2D-like context. The same code drives the
     // on-screen canvas (preview/JPG) and the real-text PDF backend, so layouts match.
     function paintGradeReport(ctx, pageWidth, pageHeight, model) {
+      // The Old Calculator prints the same marksheet design as the Grade Portal.
+      if (typeof window.portalPaintGradeReport === "function") {
+        return window.portalPaintGradeReport(ctx, pageWidth, pageHeight, model);
+      }
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, pageWidth, pageHeight);
       ctx.fillStyle = "#000";
@@ -7065,6 +7085,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // Override the earlier SVG-based capture function with a safe Canvas2D-only renderer.
     async function captureGradeReportCanvas(dpi = SAFE_EXPORT_DPI) {
       await ensureReportWebFonts();
+      if (window.portalReportLogoReady) await window.portalReportLogoReady();
       renderGradeReport();
 
       // Draw the export directly. If the report cannot be rendered this throws,
@@ -7371,6 +7392,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // so the user's first "Save PDF" does not pay those one-time costs.
     let pdfWarmUpPromise = null;
     function warmUpPdfExport() {
+      // Not needed when the Grade Portal design is used: it needs no PDF library or downloaded fonts.
+      if (typeof window.portalPaintGradeReport === "function") return Promise.resolve();
       if (pdfWarmUpPromise) return pdfWarmUpPromise;
       pdfWarmUpPromise = new Promise(resolve => {
         const run = async () => {
@@ -7785,11 +7808,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     async function saveGradeReportPdf(semesterId) {
       if (!reportDetailsReady(semesterId)) return;
-      if (!isAdminMode()) {
-        // Verify-grades popup: Semester 1 (or 3 for Direct Second Year) up to this semester.
-        const fromSemester = semesterId >= 3 && isFirstYearBlank(state.activeScheme) ? 3 : 1;
-        if (!(await window.confirmPdfDownload({ semester: semesterId, fromSemester }))) return;
-      }
+      // Old Calculator: the PDF downloads directly from its card (no verify popup).
       const submission = await submitBeforeDownload();
       if (!submission) return;
       const note = submission === "submitted" ? "Submitted to college. " : "";
@@ -7797,9 +7816,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         ? `Creating Semester ${semesterId} PDF…`
         : "Preparing fonts for the PDF (first time only)…");
 
-      let fallbackForText = false;
+      let fallbackForText = true; // the Grade Portal design is drawn as an image, so go straight to it
       await withReportSemester(semesterId, async () => {
-        try {
+        // Text PDF (old design) only if the Grade Portal painter is missing for some reason.
+        if (typeof window.portalPaintGradeReport !== "function") try {
           renderGradeReport();
           const pdfBlob = await buildTextPdf(getSafeExportModel());
           downloadBlob(pdfBlob, reportFilename("pdf"));
@@ -9239,6 +9259,8 @@ function paintGradeReport(ctx,pageWidth,pageHeight,model){
  [['Academic Coordinator (CSE)','RCERT'],['Dr. Alka P. Sawlikar','Dean Academics','RCERT'],['Dr. Anil Z. Chitade','Principal','RCERT']].forEach((lines,i)=>lines.forEach((v,j)=>center(v,[169,384,599][i],968+j*18,14,true)));ctx.restore();
 }
 // ---- Examination line: the latest examination that supplied a grade in this semester ----
+window.portalPaintGradeReport=paintGradeReport;
+window.portalReportLogoReady=()=>templateLogo.decode().catch(()=>{});
 function attemptOrder(name){
   const m=[...String(name||"").matchAll(/(Winter|Summer)\s+(\d{4})/gi)];
   if(!m.length)return -1;const last=m[m.length-1];
