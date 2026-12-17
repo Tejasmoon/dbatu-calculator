@@ -2468,6 +2468,7 @@
     .history-item { align-items: center; gap: 12px; padding: 10px 12px; }
     .history-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
     .history-open { flex: 0 0 auto; min-width: 72px; }
+    .history-changes { font-size: 12px; line-height: 1.4; color: var(--ink, #101828); overflow-wrap: anywhere; }
     .history-tag {
       display: inline-block;
       margin-left: 6px;
@@ -8860,6 +8861,23 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return signatureFor(state, currentShareDetails());
     }
 
+    // Short fingerprint of the content (grades, subjects, examinations, name, PRN; not the open tab).
+    // The server compares it with the current version: equal -> no new version is created.
+    function contentFingerprint(text) {
+      const hash = seed => {
+        let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+      };
+      return hash(1) + hash(2);
+    }
+
     // Fingerprint of saved data (decoded into a scratch copy, the page is not touched).
     function signatureForData(data, name, prn) {
       const decoded = decodeShareState(data);
@@ -9079,9 +9097,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         return false;
       }
 
+      // Diff before saving: same as the current saved version -> nothing is sent, no new version.
       const sig = cloudSignature();
-      if (!force && cloud.known && cloud.prn === prn && cloud.savedSig === sig && !cloud.viewing) {
-        if (kind === "save") showSnackbar("Already saved to the college.");
+      if (cloud.known && cloud.prn === prn && cloud.savedSig === sig) {
+        const wasViewing = cloud.viewing;
+        cloud.viewing = 0;
+        updateCloudBar();
+        if (kind === "save") {
+          showSnackbar(wasViewing
+            ? `Version ${wasViewing} is the same as the current version ${cloud.version}. Nothing to save.`
+            : "No changes since the last save. Nothing to save.", false, 4500);
+        }
         return true;
       }
 
@@ -9095,7 +9121,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
 
       const payload = {
-        action: "save", prn, name, data, rows: cloudRows(), summary: cloudSummary(),
+        action: "save", prn, name, data, rows: cloudRows(), summary: cloudSummary(), fingerprint: contentFingerprint(sig),
         baseVersion: cloud.prn === prn ? cloud.version : 0,
         basedOn: basedOn || cloud.viewing || cloud.version,
         kind: cloud.viewing ? "restore" : kind,
@@ -9125,7 +9151,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         updateCloudBar();
         scheduleAutosave();
         if (kind === "save") {
-          showSnackbar(result.unchanged ? "Already saved to the college." : `Saved to the college (version ${result.version}).`);
+          const count = Array.isArray(result.changes) ? result.changes.length : 0;
+          showSnackbar(result.unchanged
+            ? "No changes since the last save. Nothing to save."
+            : `Saved to the college (version ${result.version})` +
+              (count && result.version > 1 ? ` · ${count} change${count === 1 ? "" : "s"}.` : "."), false, 4500);
         }
         return true;
       }
@@ -9217,6 +9247,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const { prn, name } = currentShareDetails();
       const samePrn = Boolean(prn) && cloud.prn === prn;
       const dirty = !samePrn || !cloud.known || cloud.savedSig === null || cloudSignature() !== cloud.savedSig;
+      if (samePrn && cloud.viewing && !dirty) cloud.viewing = 0;   // same content as the current version
       const when = cloudWhen(cloud.savedAt);
       let text;
       let tone = "";
@@ -9240,7 +9271,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (status.textContent !== text) status.textContent = text;
       bar.dataset.tone = tone;
       const needDetails = !prn || !name;
-      const savedAlready = !needDetails && !dirty && !cloud.viewing;
+      const savedAlready = !needDetails && !dirty;
       save.disabled = !cloudConfigured() || Boolean(cloud.busy) || (samePrn && cloud.locked) || savedAlready;
       const label = cloud.busy === "saving" ? "Saving…" : savedAlready ? "Saved" : "Save";
       if (save.textContent !== label) save.textContent = label;
@@ -9406,11 +9437,16 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           `${item.subjects} subject${item.subjects === 1 ? "" : "s"}`,
           item.name || ""
         ].filter(Boolean).map(escapeHtml).join(" · ");
+        const changes = Array.isArray(item.changes) ? item.changes : [];
+        const changeText = changes.length
+          ? changes.slice(0, 6).join(" · ") + (changes.length > 6 ? ` · and ${changes.length - 6} more` : "")
+          : "";
         return `
           <li class="store-item history-item">
             <div class="history-info">
               <span class="store-name">Version ${escapeHtml(item.v)} ${tags.join("")}</span>
               <span class="store-meta">${meta}</span>
+              ${changeText ? `<span class="history-changes">${escapeHtml(changeText)}</span>` : ""}
             </div>
             <button type="button" class="report-action-secondary history-open" data-v="${escapeHtml(item.v)}">Open</button>
           </li>`;
