@@ -3396,7 +3396,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               { code: "BTES103G", name: "Engineering Graphics", credits: 2 },
               { code: "BTHM104", name: "Communication Skills", credits: 2 },
               { code: "BTES105", name: "Energy and Environmental Engineering", credits: 2 },
-              { code: "BTES106CM", name: "Basic Civil and Mechanical Engineering", credits: 0, audit: true },
+              { code: "BTES106CM", name: "Basic Civil and Mechanical Engineering", credits: 0, audit: true, auditGrade: "PP" },
               { code: "BTBS107PL", name: "Engineering Physics Lab", credits: 1 },
               { code: "BTES108GL", name: "Engineering Graphics Lab", credits: 2 },
               { code: "BTHM109L", name: "Communication Skills Lab", credits: 1 }
@@ -3410,7 +3410,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
               { code: "BTES203", name: "Engineering Mechanics", credits: 3 },
               { code: "BTES204", name: "Computer Programming in C", credits: 3 },
               { code: "BTES205", name: "Workshop Practices", credits: 2 },
-              { code: "BTES206", name: "Basic Electrical and Electronics Engineering", credits: 0, audit: true },
+              { code: "BTES206", name: "Basic Electrical and Electronics Engineering", credits: 0, audit: true, auditGrade: "PP" },
               { code: "BTBS207L", name: "Engineering Chemistry Lab", credits: 1 },
               { code: "BTES208L", name: "Engineering Mechanics Lab", credits: 1 },
               { code: "BTES210S", name: "Seminar", credits: 1 }
@@ -3735,10 +3735,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return rows.sort((a, b) => compareCodes(a.code, b.code) || a.order - b.order);
     }
 
-    // Audit subjects show "AU" unless the student typed another grade.
+    // Audit subjects show their usual grade unless the student typed another one:
+    // PP for the first-year audit subjects (as on the official results), AU for the rest.
+    const defaultAuditGrade = subject => (subject && subject.auditGrade) || "AU";
+    const auditGradeChoices = schemeKey => [...new Set([...allowedGrades(schemeKey), "AU", "PP"])];
+
     function auditGrade(schemeKey, semesterId, index, subject) {
       const stored = getStoredGrade(schemeKey, semesterId, index);
-      return subject.audit ? (stored || "AU") : stored;
+      return subject.audit ? (stored || defaultAuditGrade(subject)) : stored;
     }
 
     // Subjects that count: not removed, not audit.
@@ -3881,7 +3885,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                 <div class="audit-note" data-audit-note="${index}">${auditNoteText(row.credits)}</div>
               </td>
               <td class="credits">${creditsInput(index, eff)}</td>
-              <td class="grade-cell">${gradeInput(`data-subject-index="${index}" data-row="b${index}" data-audit="1"`, row.grade, eff.name, row.grade !== "AU")}</td>
+              <td class="grade-cell">${gradeInput(`data-subject-index="${index}" data-row="b${index}" data-audit="1"`, row.grade, eff.name, row.grade !== defaultAuditGrade(subject))}</td>
             </tr>
           `;
         }
@@ -4060,12 +4064,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const index = Number(input.dataset.subjectIndex);
         const addedId = input.dataset.addedId;
         const isAudit = Boolean(input.dataset.audit);
-        const grades = isAudit ? [...allowedGrades(), "AU"] : allowedGrades();
+        const usualGrade = isAudit ? defaultAuditGrade(semester.subjects[index]) : "";
+        const grades = isAudit ? auditGradeChoices(schemeKey) : allowedGrades();
         const validHere = value => grades.includes(value);
         const storeGrade = value => {
           if (addedId) setAddedGrade(schemeKey, semester.id, addedId, value);
-          else setStoredGrade(schemeKey, semester.id, index, isAudit && value === "AU" ? "" : value);
-          if (isAudit) input.classList.toggle("is-edited", Boolean(value) && value !== "AU");
+          else setStoredGrade(schemeKey, semester.id, index, isAudit && value === usualGrade ? "" : value);
+          if (isAudit) input.classList.toggle("is-edited", Boolean(value) && value !== usualGrade);
         };
 
         input.addEventListener("beforeinput", event => {
@@ -6090,7 +6095,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const [semesterId, index, baseCode, grade] = item;
           const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
           const subject = semester && semester.subjects[index];
-          if (subject && subject.audit && subject.code === baseCode && allowedGrades(schemeKey).includes(grade)) {
+          if (subject && subject.audit && subject.code === baseCode && auditGradeChoices(schemeKey).includes(grade)) {
             target.grades[schemeKey][keyFor(semesterId, index)] = grade;
           }
         });
@@ -8687,7 +8692,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     function invalidGradeInputs() {
       return [...document.querySelectorAll("#semester-view .grade-input")].filter(input => {
         const value = normalizeGrade(input.value);
-        return value && !isValidGrade(value) && !(input.dataset.audit && value === "AU");
+        return value && !isValidGrade(value) && !(input.dataset.audit && (value === "AU" || value === "PP"));
       });
     }
 
