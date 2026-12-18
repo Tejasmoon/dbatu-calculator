@@ -8966,8 +8966,16 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       savedSig: null,   // fingerprint of the current saved version (null = not known)
       viewing: 0,       // an older version opened from History (0 = none)
       busy: "",         // "saving" | "loading" | ""
-      offline: false
+      offline: false,
+      savedName: "",    // name the college has for this PRN ("" = not known)
+      nameOk: ""        // a different name the student confirmed for this PRN
     };
+
+    // Names compared without caring about capitals or extra spaces.
+    function sameName(a, b) {
+      const norm = value => cleanText(value).toUpperCase().replace(/\s+/g, " ");
+      return norm(a) === norm(b);
+    }
     var cloudCheckSeq = 0;
     var cloudOpenedOnce = false;
 
@@ -9118,7 +9126,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (!cloudConfigured() || !prn) { updateCloudBar(); return "skip"; }
       const previous = cloud.prn === prn ? { version: cloud.version } : null;
       if (cloud.prn !== prn) {
-        Object.assign(cloud, { prn, known: false, version: 0, versions: 0, savedAt: "", locked: false, savedSig: null, viewing: 0 });
+        Object.assign(cloud, { prn, known: false, version: 0, versions: 0, savedAt: "", locked: false, savedSig: null, viewing: 0,
+          savedName: "", nameOk: "" });
       }
       const seq = ++cloudCheckSeq;
       cloud.busy = "loading";
@@ -9138,7 +9147,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       Object.assign(cloud, {
         known: true, locked: Boolean(result.locked), offline: false,
         version: result.found ? result.version : 0, versions: result.found ? result.versions : 0,
-        savedAt: result.found ? result.savedAt : "", savedSig: null, viewing: 0
+        savedAt: result.found ? result.savedAt : "", savedSig: null, viewing: 0,
+        savedName: result.found ? cleanText(result.name) : ""
       });
       if (!result.found) { updateCloudBar(); scheduleAutosave(); return "none"; }
 
@@ -9154,7 +9164,45 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         return "keep";
       }
 
-      let load = cloud.locked || !hasResultInput();
+      // The PRN is saved under a different name (e.g. a new student typed someone else's PRN,
+      // or a spelling differs): ask before loading anything.
+      const typedName = currentShareDetails().name;
+      let loadName = result.name;
+      let nameChecked = false;
+      if (result.name && typedName && !sameName(result.name, typedName)) {
+        updateCloudBar();
+        const choice = await cloudAsk({
+          title: "This PRN is saved under another name",
+          text: `PRN ${prn} is already saved to the college under the name "${cleanText(result.name)}". ` +
+            `You entered "${typedName}". Check the PRN: if it is wrong, change it. ` +
+            (cloud.locked ? "These results are locked by the college."
+              : "If it is yours, load the saved results and choose which name to keep."),
+          buttons: cloud.locked ? [
+            { label: "Change PRN", value: "change" },
+            { label: "Load saved results", value: "saved", primary: true }
+          ] : [
+            { label: "Change PRN", value: "change" },
+            { label: "Load, keep my name", value: "mine" },
+            { label: "Load, use saved name", value: "saved", primary: true }
+          ]
+        });
+        if (currentShareDetails().prn !== prn) return "stale";
+        if (choice !== "saved" && choice !== "mine") {
+          updateCloudBar();
+          openStudentPopup("edit");
+          const prnBox = document.getElementById("popup-prn");
+          prnBox.focus();
+          prnBox.select();
+          return "changeprn";
+        }
+        if (choice === "mine") {
+          loadName = typedName;
+          cloud.nameOk = typedName;
+        }
+        nameChecked = true;
+      }
+
+      let load = cloud.locked || !hasResultInput() || nameChecked;
       if (!load) {
         updateCloudBar();
         const when = cloudWhen(result.savedAt);
@@ -9172,12 +9220,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
       if (!load) { updateCloudBar(); scheduleAutosave(); return "keep"; }
 
-      if (!applyCloudData(result.data, result.name, prn)) {
+      if (!applyCloudData(result.data, loadName, prn)) {
         showSnackbar("Could not open the saved results.", true, 6000);
         updateCloudBar();
         return "error";
       }
-      cloud.savedSig = cloudSignature();
+      // With the student's own name kept, the page differs from the saved version (the name).
+      cloud.savedSig = loadName === result.name ? cloudSignature() : savedSig;
       updateCloudBar();
       scheduleAutosave();
       showSnackbar(cloud.locked
@@ -9212,12 +9261,30 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // First save for this PRN on this page: see what the college already has.
       if (cloud.prn !== prn || !cloud.known) {
         const checked = await cloudCheckPrn();
-        if (checked === "loaded" || checked === "stale") return false;
+        if (checked === "loaded" || checked === "stale" || checked === "changeprn") return false;
       }
       if (cloud.locked) {
         updateCloudBar();
         showSnackbar("Locked by the college: these results can't be changed.", true, 7000);
         return false;
+      }
+
+      // Saving under another name than the college has for this PRN: confirm once.
+      if (cloud.known && cloud.prn === prn && cloud.savedName && !sameName(cloud.savedName, name) &&
+          !sameName(cloud.nameOk, name)) {
+        updateCloudBar();
+        const choice = await cloudAsk({
+          title: "Change the name for this PRN?",
+          text: `PRN ${prn} is saved to the college under the name "${cloud.savedName}". ` +
+            `${kind === "download" ? "Downloading" : "Saving"} now changes it to "${name}". ` +
+            "Continue only if this PRN is yours.",
+          buttons: [
+            { label: "Cancel", value: null },
+            { label: "Change name and save", value: "ok", primary: true }
+          ]
+        });
+        if (choice !== "ok") return false;
+        cloud.nameOk = name;
       }
 
       // Diff before saving: same as the current saved version -> nothing is sent, no new version.
@@ -9268,7 +9335,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
       if (result.ok) {
         Object.assign(cloud, {
-          prn, known: true, locked: false, offline: false, viewing: 0, savedSig: sig,
+          prn, known: true, locked: false, offline: false, viewing: 0, savedSig: sig, savedName: name, nameOk: "",
           version: result.version, versions: result.versions || cloud.versions, savedAt: result.savedAt || cloud.savedAt
         });
         updateCloudBar();
@@ -9350,7 +9417,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       Object.assign(cloud, {
         prn, known: true, locked: Boolean(result.locked), version: current,
         viewing: isCurrent ? 0 : v,
-        savedSig: isCurrent ? cloudSignature() : cloud.savedSig
+        savedSig: isCurrent ? cloudSignature() : cloud.savedSig,
+        savedName: cleanText(result.name) && isCurrent ? cleanText(result.name) : cloud.savedName
       });
       updateCloudBar();
       scheduleAutosave();
@@ -9646,7 +9714,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       Object.assign(state, blankSchemeState());
       examUi.clear();
       Object.assign(cloud, { prn: "", known: false, version: 0, versions: 0, savedAt: "", locked: false,
-        savedSig: null, viewing: 0, busy: "", offline: false });
+        savedSig: null, viewing: 0, busy: "", offline: false, savedName: "", nameOk: "" });
       window.clearTimeout(autosaveTimer);
       try { window.localStorage.removeItem(AUTOSAVE_KEY); } catch { /* storage blocked */ }
       clearShareParamFromUrl();
@@ -9688,7 +9756,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
           version: 1, prn, name, savedAt, data,
           cloud: { prn: cloud.prn, version: cloud.version, versions: cloud.versions, savedAt: cloud.savedAt,
-            savedSig: cloud.savedSig, viewing: cloud.viewing }
+            savedSig: cloud.savedSig, viewing: cloud.viewing, savedName: cloud.savedName, nameOk: cloud.nameOk }
         }));
         if (prn && name && hasResultInput()) {
           const students = readSavedStudents();
@@ -9718,6 +9786,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         Object.assign(cloud, {
           prn, known: false, version: Number(saved.version) || 0, versions: Number(saved.versions) || 0,
           savedAt: saved.savedAt || "", savedSig: typeof saved.savedSig === "string" ? saved.savedSig : null,
+          savedName: cleanText(saved.savedName), nameOk: cleanText(saved.nameOk),
           viewing: Number(saved.viewing) || 0
         });
       }
