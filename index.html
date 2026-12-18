@@ -3235,6 +3235,23 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     </div>
   </div>
   <script>
+  /* A click on a popup's dark background closes it only when the press also started on the
+     background. Otherwise selecting text in a box and letting go outside the popup, or a tap
+     that lands on the background after the phone keyboard moved the popup, closed it. */
+  (function () {
+    var BACKDROPS = ["pdf-verify", "report-overlay", "history-dialog", "download-warning",
+      "load-dialog", "delete-confirm", "student-popup", "cloud-dialog"];
+    var pressedOn = null;
+    document.addEventListener("pointerdown", function (event) { pressedOn = event.target; }, true);
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (target && BACKDROPS.indexOf(target.id) !== -1 && pressedOn !== target) {
+        event.stopImmediatePropagation();
+      }
+    }, true);
+  })();
+  </script>
+  <script>
   /* Shows the verify-grades popup before a PDF download.
      window.confirmPdfDownload({ semester, fromSemester }) resolves true only when the
      checkbox is ticked and "Download PDF" is pressed; Cancel, Esc or a click outside resolve false. */
@@ -9576,7 +9593,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           actions.appendChild(button);
         });
         overlay.addEventListener("keydown", onKey);
-        overlay.onclick = event => { if (event.target === overlay) finish(null); };
+        overlay.onclick = null; // a question needs an answer: a click on the background does nothing
         openOverlay(overlay);
         (actions.querySelector(".report-action-primary") || actions.lastElementChild).focus();
       });
@@ -10357,9 +10374,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     document.getElementById("student-popup-primary").addEventListener("click", confirmStudentPopup);
     document.getElementById("student-chip").addEventListener("click", () => openStudentPopup("edit"));
     document.getElementById("student-popup-secondary").addEventListener("click", () => closeStudentPopup());
-    document.getElementById("student-popup").addEventListener("click", event => {
-      if (event.target.id === "student-popup") closeStudentPopup();
-    });
+    // The details popup is closed only with its buttons (Skip / Cancel) or Esc, never by a
+    // click on the background.
 
     setupReportDetails();
 
