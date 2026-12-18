@@ -10973,12 +10973,13 @@ window.GradePortal={root:PROOT,rowsFor:sid=>rowsFor(sid),drawSheet:(sid,s)=>draw
 })();
 </script>
 <script>
-/* Clear the Name / PRN boxes whenever they are clicked or tapped into.
-   Runs on pointerdown (before focus), so the box is already empty when the
-   existing focus handlers run. A click inside a box you are already typing in
-   does not clear it, so you can still move the cursor while editing. */
+/* Clear the Grade Portal's "Student name or PRN" search box whenever it is clicked or tapped
+   into. Runs on pointerdown (before focus), so the box is already empty when the existing focus
+   handlers run. A click inside the box while typing in it does not clear it.
+   The Name / PRN boxes of the Old Calculator's details popup are NOT cleared: they keep what
+   was entered so it can be checked or corrected. */
 (function () {
-  var CLEAR_ON_CLICK = ["prn-input", "popup-student-name", "popup-prn"];
+  var CLEAR_ON_CLICK = ["prn-input"];
   CLEAR_ON_CLICK.forEach(function (id) {
     // The PRN lookup box sits inside the portal's shadow root; the popup boxes are in the page.
     var host = document.getElementById("portal-host");
