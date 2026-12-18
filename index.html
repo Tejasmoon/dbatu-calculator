@@ -3188,7 +3188,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     <div class="cloud-bar" id="cloud-bar" role="region" aria-label="Save to college">
       <p class="cloud-status" id="cloud-status" aria-live="polite"></p>
       <div class="cloud-actions">
-        <button class="report-action-secondary cloud-btn" id="cloud-history" type="button">History</button>
+        <button class="report-action-secondary cloud-btn" id="new-student" type="button" title="Clear this student and start fresh">New student</button>
         <button class="report-action-primary cloud-btn" id="cloud-save" type="button">Save</button>
       </div>
     </div>
@@ -4053,7 +4053,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             <div class="semester-meta" id="semester-meta">${totalCredits} GPA credits · ${gradableCount} graded subjects</div>
             <div class="edit-hint">Press and hold a subject's code, name or credits to edit it. You can also remove a subject or add one. Changes show in <span class="edit-hint-red">red</span>; clear a box to restore the original.</div>
           </div>
-          <button class="reset-btn" id="reset-semester" type="button">Reset</button>
+          <button class="reset-btn" id="cloud-history" type="button" title="Saved versions of these results">History</button>
         </div>
 
         <div class="table-wrap">
@@ -4287,16 +4287,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         }
       });
 
-      document.getElementById("reset-semester").addEventListener("click", () => {
-        semester.subjects.forEach((subject, index) => setStoredGrade(schemeKey, semester.id, index, ""));
-        // Reset also restores the syllabus: original details, removed subjects back, added ones gone.
-        clearSemesterEdits(schemeKey, semester.id);
-        Object.keys(state.removed[schemeKey] || {}).forEach(key => {
-          if (key.split(":")[0] === String(semester.id)) delete state.removed[schemeKey][key];
-        });
-        if (state.added[schemeKey]) delete state.added[schemeKey][semester.id];
-        render();
-      });
+      // The History button is drawn with the semester: give it its current enabled state.
+      if (typeof updateCloudBar === "function") updateCloudBar();
     }
 
     // Re-draws the table when a code change puts the subjects in a different order,
@@ -9374,7 +9366,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (!bar || !cloud) return;
       const status = document.getElementById("cloud-status");
       const save = document.getElementById("cloud-save");
-      const history = document.getElementById("cloud-history");
+      const history = document.getElementById("cloud-history");   // beside the semester title
       const { prn, name } = currentShareDetails();
       const samePrn = Boolean(prn) && cloud.prn === prn;
       const dirty = !samePrn || !cloud.known || cloud.savedSig === null || cloudSignature() !== cloud.savedSig;
@@ -9406,7 +9398,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       save.disabled = !cloudConfigured() || Boolean(cloud.busy) || (samePrn && cloud.locked) || savedAlready;
       const label = cloud.busy === "saving" ? "Saving…" : savedAlready ? "Saved" : "Save";
       if (save.textContent !== label) save.textContent = label;
-      history.disabled = !cloudConfigured() || !prn || Boolean(cloud.busy);
+      if (history) history.disabled = !cloudConfigured() || !prn || Boolean(cloud.busy);
+      const fresh = document.getElementById("new-student");
+      if (fresh) fresh.disabled = Boolean(cloud.busy);
     }
 
     // Called after every change (grades, subjects, examinations, name / PRN).
@@ -9618,7 +9612,52 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     });
 
     document.getElementById("cloud-save").addEventListener("click", () => cloudSave({ kind: "save" }));
-    document.getElementById("cloud-history").addEventListener("click", openHistoryDialog);
+    // History sits in the semester header, which is redrawn often: listen on the document.
+    document.addEventListener("click", event => {
+      const button = event.target.closest && event.target.closest("#cloud-history");
+      if (button && !button.disabled) openHistoryDialog();
+    });
+    document.getElementById("new-student").addEventListener("click", startNewStudent);
+
+    // ---- New student: clear everything on this page and start fresh ------------------------
+    // Clears the name, PRN, grades, examinations and subject changes from the page and from
+    // this browser's automatic save. Results already saved to the college stay saved there.
+    async function startNewStudent() {
+      if (cloud.busy) return;
+      const { prn, name } = currentShareDetails();
+      if (hasUserInput() || prn || name) {
+        const unsaved = cloudConfigured() && prn && name && hasResultInput() &&
+          !(cloud.prn === prn && cloud.savedSig !== null && cloudSignature() === cloud.savedSig);
+        const who = name || prn ? ` for ${name || prn}` : "";
+        const choice = await cloudAsk({
+          title: "Start fresh for a new student?",
+          text: `This clears the name, PRN, grades and subject changes${who} from this page.` +
+            (unsaved
+              ? " Changes not saved to the college will be lost."
+              : (cloud.prn === prn && cloud.version ? " Results already saved to the college stay saved." : "")),
+          buttons: [
+            { label: "Cancel", value: null },
+            { label: "Clear all", value: "clear", primary: true }
+          ]
+        });
+        if (choice !== "clear") return;
+      }
+      cloudCheckSeq++;               // ignore answers still on their way for the previous student
+      Object.assign(state, blankSchemeState());
+      examUi.clear();
+      Object.assign(cloud, { prn: "", known: false, version: 0, versions: 0, savedAt: "", locked: false,
+        savedSig: null, viewing: 0, busy: "", offline: false });
+      window.clearTimeout(autosaveTimer);
+      try { window.localStorage.removeItem(AUTOSAVE_KEY); } catch { /* storage blocked */ }
+      clearShareParamFromUrl();
+      setStudentDetails("", "");
+      render();
+      refreshSubmitState();
+      updateCloudBar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showSnackbar("Cleared. Enter the new student's details.", false, 4000);
+      openStudentPopup("start");
+    }
 
     // ---- Automatic save on this device ---------------------------------------------------
     // The whole page (grades, subjects, examinations, name, PRN) is kept in this browser after
