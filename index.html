@@ -2073,6 +2073,9 @@
     }
 
     .exam-other-inner { min-height: 0; overflow: hidden; padding: 3px; margin: -3px; }
+    .exam-other-inner input.is-edited { color: #b91c1c; border-color: #ef4444; background: #fef2f2; }
+    .exam-edit-note { margin-top: 5px; font-size: 12px; color: var(--muted, #6b7280); }
+    .exam-other-inner input.is-edited + .exam-edit-note { color: #b91c1c; }
 
     @media (prefers-reduced-motion: reduce) {
       .exam-menu,
@@ -6831,6 +6834,18 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return examNameParts.has(name);
     }
 
+    // The longest listed exam name that `name` starts with ("" if none).
+    function editedFromListedExam(name) {
+      examGroups();
+      const lower = name.toLowerCase();
+      let best = "";
+      examNameParts.forEach((_, listedName) => {
+        if (typeof listedName === "string" && listedName.length > best.length &&
+            lower.startsWith(listedName.toLowerCase())) best = listedName;
+      });
+      return best;
+    }
+
     function setSemesterExam(schemeKey, semesterId, name) {
       const text = cleanText(name);
       if (text) state.exams[schemeKey][semesterId] = text;
@@ -6839,16 +6854,24 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     }
 
     // What each semester's dropdown shows: a listed name, or "Other" with its typed text.
-    // Rebuilt from state whenever they disagree (e.g. after a shared link is loaded).
+    // After a listed name is picked, the box below it holds that name and can be edited
+    // (`other` then holds the edited name). Rebuilt from state whenever they disagree
+    // (e.g. after a shared link is loaded).
     const examUi = new Map();
     function examUiFor(schemeKey, semesterId) {
       const key = `${schemeKey}:${semesterId}`;
       const exam = getSemesterExam(schemeKey, semesterId);
       const ui = examUi.get(key);
-      const consistent = ui && (ui.choice === EXAM_OTHER ? cleanText(ui.other) === exam : ui.choice === exam);
+      const consistent = ui && (ui.choice === EXAM_OTHER
+        ? cleanText(ui.other) === exam
+        : ui.choice === exam || (Boolean(ui.choice) && cleanText(ui.other) === exam));
       if (consistent) return ui;
       const listed = Boolean(exam) && isListedExamination(exam);
-      const fresh = { choice: !exam ? "" : listed ? exam : EXAM_OTHER, other: exam && !listed ? exam : "" };
+      // A name that starts with a listed exam is that exam with a small edit (e.g. "… (Re-exam)").
+      const base = exam && !listed ? editedFromListedExam(exam) : "";
+      const fresh = listed ? { choice: exam, other: exam }
+        : base ? { choice: base, other: exam }
+        : { choice: exam ? EXAM_OTHER : "", other: exam || "" };
       examUi.set(key, fresh);
       return fresh;
     }
@@ -6870,17 +6893,44 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       input.tabIndex = show ? 0 : -1;
     }
 
+    // The box under the dropdown: "Other" -> type the name; a listed exam -> its name,
+    // editable for small corrections (shown in red when it differs from the list).
+    function refreshSemesterExamBox(semesterId) {
+      const ui = examUiFor(state.activeScheme, semesterId);
+      const input = document.getElementById(`sem-exam-${semesterId}-other-input`);
+      const note = document.getElementById(`sem-exam-${semesterId}-edit-note`);
+      if (!input) return;
+      const listed = Boolean(ui.choice) && ui.choice !== EXAM_OTHER;
+      const edited = listed && cleanText(input.value) !== ui.choice;
+      input.classList.toggle("is-edited", edited);
+      input.placeholder = listed ? ui.choice : "Type the examination name";
+      input.setAttribute("aria-label", listed
+        ? `Semester ${semesterId} examination name as printed (you can edit it)`
+        : `Semester ${semesterId} examination name (other)`);
+      if (note) {
+        const text = listed
+          ? (edited ? "Edited — clear the box to use the name from the list." : "You can edit this name if it needs a small change.")
+          : "";
+        if (note.textContent !== text) note.textContent = text;
+        note.hidden = !text;
+      }
+      showSemesterExamOther(semesterId, Boolean(ui.choice));
+    }
+
     function chooseSemesterExam(semesterId, value) {
       const schemeKey = state.activeScheme;
       const ui = examUiFor(schemeKey, semesterId);
       const wasOther = ui.choice === EXAM_OTHER;
-      ui.choice = value;
       const isOther = value === EXAM_OTHER;
-      showSemesterExamOther(semesterId, isOther);
       const input = document.getElementById(`sem-exam-${semesterId}-other-input`);
+      if (isOther && !wasOther) ui.other = "";      // start "Other" with an empty box
+      if (!isOther) ui.other = value;                // a listed exam fills the box with its name
+      ui.choice = value;
+      if (input) input.value = ui.other;
       // Don't flag the empty box red before the student has had a chance to type.
       if (isOther && !wasOther && input) input.dataset.touched = "";
       setSemesterExam(schemeKey, semesterId, isOther ? ui.other : value);
+      refreshSemesterExamBox(semesterId);
       if (isOther && input) setTimeout(() => input.focus(), 60);
     }
 
@@ -6906,20 +6956,24 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       semesterExamSelects.push(select);
 
       const input = document.getElementById(`${prefix}-other-input`);
-      input.value = ui.other;
-      showSemesterExamOther(semesterId, ui.choice === EXAM_OTHER);
+      input.value = ui.choice && ui.choice !== EXAM_OTHER ? (ui.other || ui.choice) : ui.other;
+      refreshSemesterExamBox(semesterId);
 
       input.addEventListener("input", () => {
         const current = examUiFor(schemeKey, semesterId);
         current.other = input.value;
         setSemesterExam(schemeKey, semesterId, input.value);
+        refreshSemesterExamBox(semesterId);
       });
       input.addEventListener("blur", () => {
         input.dataset.touched = "true";
-        input.value = cleanText(input.value);
         const current = examUiFor(schemeKey, semesterId);
+        // An emptied box under a listed exam goes back to the name from the list.
+        input.value = cleanText(input.value) ||
+          (current.choice && current.choice !== EXAM_OTHER ? current.choice : "");
         current.other = input.value;
         setSemesterExam(schemeKey, semesterId, input.value);
+        refreshSemesterExamBox(semesterId);
       });
     }
 
@@ -7216,6 +7270,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                   <input type="text" id="${prefix}-other-input" maxlength="100" autocomplete="off"
                          placeholder="Type the examination name"
                          aria-label="Semester ${id} examination name (other)" tabindex="-1">
+                  <div class="exam-edit-note" id="${prefix}-edit-note" hidden></div>
                 </div>
               </div>
               <div class="sem-card-hint" id="${prefix}-hint" aria-live="polite"></div>
