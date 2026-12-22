@@ -3614,9 +3614,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             subjects: [
               { code: "BTCOC701", name: "Artificial Intelligence", credits: 3 },
               { code: "BTCOC702", name: "Cloud Computing", credits: 3 },
-              { code: "BTCOE703", name: "Big Data Analytics", credits: 3 },
-              { code: "BTCOE704", name: "Cryptography and Network Security", credits: 3 },
-              { code: "BTCOE705", name: "Deep Learning", credits: 3 },
+              { code: "BTCOE703C", formerCode: "BTCOE703", name: "Big Data Analytics", credits: 3 },
+              { code: "BTCOE704A", formerCode: "BTCOE704", name: "Cryptography and Network Security", credits: 3 },
+              { code: "BTCOE705B", formerCode: "BTCOE705", name: "Deep Learning", credits: 3 },
               { code: "BTCOL707", name: "Artificial Intelligence & Cloud Computing Lab", credits: 2 },
               { code: "BTCOS708", name: "Project Phase – I", credits: 2 },
               { code: "BTHM706", name: "Foreign Language Studies", credits: 0, audit: true },
@@ -3750,6 +3750,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     }
 
     // The syllabus values of one subject (for an elective: of the chosen option).
+    // The subject's syllabus code is `code` (or, for links made before a code was corrected,
+    // its formerCode).
+    function syllabusCodeMatches(subject, optionIndex, code) {
+      if (baseSubject(subject, optionIndex).code === code) return true;
+      return !subject.elective && Boolean(subject.formerCode) && subject.formerCode === code;
+    }
+
     function baseSubject(subject, optionIndex = -1) {
       if (subject.elective) {
         const option = subject.options[optionIndex] || subject.options[0];
@@ -5627,6 +5634,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           });
         } else if (subject.code) {
           items.push({ code: subject.code, index, optionIndex: -1, subject });
+          // A corrected code keeps its former code in the list too: links made with the old
+          // code still match, and their grade for it lands on this subject.
+          if (subject.formerCode) items.push({ code: subject.formerCode, index, optionIndex: -1, subject, former: true });
         }
       });
       // Codes taken out of the syllabus stay in the list (with no subject behind them),
@@ -5641,7 +5651,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     function v7Value(schemeKey, semesterId, item, escaped) {
       const { subject, index, optionIndex } = item;
-      if (subject.audit) return 0;
+      if (subject.audit || item.former) return 0; // grades are written under the current code only
       const grade = getStoredGrade(schemeKey, semesterId, index);
       if (optionIndex >= 0) {
         const selected = selectedElectiveIndex(schemeKey, semesterId, index);
@@ -6309,7 +6319,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const subject = semester && semester.subjects[index];
           if (!subject || Boolean(subject.elective) !== (optionIndex >= 0)) return;
           if (subject.elective && !subject.options[optionIndex]) return;
-          if (baseSubject(subject, optionIndex).code !== baseCode) return;
+          if (!syllabusCodeMatches(subject, optionIndex, baseCode)) return;
           const entry = {};
           if (typeof code === "string" && code.trim()) entry.code = code.replace(/\s+/g, "").toUpperCase().slice(0, 20);
           if (typeof name === "string" && cleanText(name)) entry.name = cleanText(name).slice(0, 120);
@@ -6326,14 +6336,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const [semesterId, index, baseCode] = item;
           const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
           const subject = semester && semester.subjects[index];
-          if (subject && baseSubject(subject).code === baseCode) target.removed[schemeKey][keyFor(semesterId, index)] = true;
+          if (subject && syllabusCodeMatches(subject, -1, baseCode)) target.removed[schemeKey][keyFor(semesterId, index)] = true;
         });
         (Array.isArray(data.g) ? data.g : []).forEach(item => {
           if (!Array.isArray(item)) return;
           const [semesterId, index, baseCode, grade] = item;
           const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
           const subject = semester && semester.subjects[index];
-          if (subject && subject.audit && subject.code === baseCode && auditGradeChoices(schemeKey).includes(grade)) {
+          if (subject && subject.audit && syllabusCodeMatches(subject, -1, baseCode) && auditGradeChoices(schemeKey).includes(grade)) {
             target.grades[schemeKey][keyFor(semesterId, index)] = grade;
           }
         });
