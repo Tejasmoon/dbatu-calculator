@@ -3897,6 +3897,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
     }
 
+    // Credits as shown: an audit course carries none, so it shows "-" instead of 0.
+    function creditsText(credits, audit) {
+      return audit && !credits ? "-" : String(credits);
+    }
+
     // Credits typed by the student: 0 to 30, in steps of 0.5. Returns null when not valid.
     function parseCredits(text) {
       const value = String(text).trim();
@@ -4142,8 +4147,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                           ${editAttrs("name", index, eff.changed.name, eff.base.name)}>${escapeHtml(eff.name)}</textarea>`;
       const creditsInput = (index, eff) => `
               <input class="edit-field edit-credits${eff.changed.credits ? " is-edited" : ""}" type="text" inputmode="decimal"
-                     value="${eff.credits}" maxlength="4" autocomplete="off" aria-label="Credits"
-                     ${editAttrs("credits", index, eff.changed.credits, eff.base.credits)}>`;
+                     value="${creditsText(eff.credits, eff.audit)}" maxlength="4" autocomplete="off" aria-label="Credits"
+                     ${editAttrs("credits", index, eff.changed.credits, creditsText(eff.base.credits, eff.audit))}>`;
       const removeButton = (attrs, label) => `
                 <button class="row-action row-remove" type="button" ${attrs} title="Remove this subject" aria-label="Remove ${escapeHtml(label || "subject")}">
                   <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -4222,7 +4227,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                 </div>
                 <div class="row-note row-note-removed">Removed — not counted and not printed</div>
               </td>
-              <td class="credits"><span class="struck">${row.credits}</span></td>
+              <td class="credits"><span class="struck">${creditsText(row.credits, row.audit)}</span></td>
               <td class="grade-cell"><span class="removed-grade">—</span></td>
             </tr>
           `;
@@ -4707,7 +4712,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     function focusUnlocked(field) {
       field.focus({ preventScroll: true });
       const end = field.value.length;
-      try { field.setSelectionRange(end, end); } catch { /* not a text box */ }
+      try { field.setSelectionRange(field.value === "-" ? 0 : end, end); } catch { /* not a text box */ }
     }
 
     function cancelPress() {
@@ -4803,8 +4808,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const eff = effectiveSubject(schemeKey, semester, index);
       document.querySelectorAll(`#semester-view .edit-field[data-subject-index="${index}"]`).forEach(field => {
         const name = field.dataset.field;
-        if (document.activeElement !== field) field.value = String(eff[name]);
-        markEdited(field, eff.changed[name], eff.base[name]);
+        const shown = value => (name === "credits" ? creditsText(value, eff.audit) : String(value));
+        if (document.activeElement !== field) field.value = shown(eff[name]);
+        markEdited(field, eff.changed[name], shown(eff.base[name]));
         if (field.tagName === "TEXTAREA") autoGrow(field);
       });
     }
@@ -4845,7 +4851,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         let value;
         if (name === "credits") {
           const typed = field.value.trim();
-          value = typed === "" ? "" : parseCredits(typed);
+          const audit = effectiveSubject(schemeKey, semester, index).audit;
+          value = typed === "" ? "" : audit && /^[-–—]$/.test(typed) ? 0 : parseCredits(typed);
           const bad = value === null;
           field.classList.toggle("invalid", bad);
           field.setAttribute("aria-invalid", String(bad));
@@ -4862,7 +4869,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         }
         setSubjectEdit(schemeKey, semester, index, name, value);
         const eff = effectiveSubject(schemeKey, semester, index);
-        markEdited(field, eff.changed[name], eff.base[name]);
+        markEdited(field, eff.changed[name], name === "credits" ? creditsText(eff.base[name], eff.audit) : eff.base[name]);
         if (name === "credits") refreshSemesterCredits(schemeKey, semester);
         if (name === "credits") refreshAuditNote(schemeKey, semester, index);
         updateResults();
@@ -7569,7 +7576,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       reportPage.classList.toggle("report-dense", reportRows.length >= 11);
 
       reportRows.forEach(entry => {
-        const item = { code: entry.code, name: entry.name, credits: entry.credits, grade: entry.grade };
+        const item = { code: entry.code, name: entry.name, credits: creditsText(entry.credits, true), grade: entry.grade };
         const row = document.createElement("tr");
 
         const codeCell = document.createElement("td");
@@ -7580,7 +7587,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
         const creditCell = document.createElement("td");
         creditCell.className = "r-credit";
-        creditCell.textContent = String(item.credits);
+        creditCell.textContent = item.credits;
 
         const gradeCell = document.createElement("td");
         gradeCell.className = "r-grade";
@@ -11509,7 +11516,7 @@ if(!hasData(s)){p.innerHTML=`<div class="panel-head"><div><h3>Semester ${s}</h3>
 const semT=semesterTotals(s),cumT=cumulativeTotals(s),rows=rowsFor(s),g=recordsStatus(s),L=liveRecord(s),sgOkMatch=gpaAgrees(g[0],g[2],L[0]),cgOkMatch=gpaAgrees(g[1],g[3],L[1]),cgOk=L[1]!==null&&cumT.gp!==null,ff=rows.filter(r=>r.grade==='FF'&&!r.audit).length;
 const cell=rows.map(row=>{const link=Number.isInteger(row.source)&&row.source>=0&&DB.links[row.source]||null,ok=typeof link==='string'&&/^https:\/\//.test(link);const note=link&&typeof link==='object'&&link.label?link:null;const proof=note?`<span class="proof-note">${safe(note.label)}</span>${note.note?`<div class="hint-under">${safe(note.note)}</div>`:''}`:ok?`<a class="proof" href="${safe(link)}" target="_blank" rel="noopener noreferrer" title="${safe([DB.attempts[row.attempt]||'',row.location].filter(Boolean).join(' · '))}">View proof${row.location?' · '+safe(row.location):''} ↗</a>`:``;
 const past=row.history&&row.history!==row.grade?`<div class="hint-under" title="All recorded grades">Recorded: ${safe(row.history)}</div>`:'';
-const grade=row.grade||'—';return `<tr><td><span class="code">${safe(row.code)}</span></td><td><div class="subject">${safe(row.name)}</div>${row.audit?'<div class="hint-under">Zero-credit audit subject</div>':''}${past}</td><td class="num">${row.credits}</td><td class="num"><span class="grade ${grade==='FF'?'fail':grade==='—'?'missing':''}">${safe(grade)}</span></td><td>${!ok&&!note&&u.k==='nep'?`<div class="hint-under">${safe(DB.attempts[row.attempt]||'')}</div>`:`${proof}<div class="hint-under">${safe(DB.attempts[row.attempt]||(!row.grade?'Not verified':''))}</div>`}</td></tr>`}).join('');
+const grade=row.grade||'—';return `<tr><td><span class="code">${safe(row.code)}</span></td><td><div class="subject">${safe(row.name)}</div>${row.audit?'<div class="hint-under">Zero-credit audit subject</div>':''}${past}</td><td class="num">${row.audit&&!row.credits?'-':row.credits}</td><td class="num"><span class="grade ${grade==='FF'?'fail':grade==='—'?'missing':''}">${safe(grade)}</span></td><td>${!ok&&!note&&u.k==='nep'?`<div class="hint-under">${safe(DB.attempts[row.attempt]||'')}</div>`:`${proof}<div class="hint-under">${safe(DB.attempts[row.attempt]||(!row.grade?'Not verified':''))}</div>`}</td></tr>`}).join('');
 p.innerHTML=`<div class="panel-head"><div><h3>Semester ${s} · Grade Details</h3><p class="exam-line">${safe(semesterExamination(s)||'Examination not available')}</p></div><div class="head-actions"><button class="btn primary" title="Click to download. Hold for 1.5 seconds or press Shift+Enter to preview." style="touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none" data-action="pdf" data-sem="${s}">PDF</button></div></div>
 <div class="table-wrap"><table class="grade-table"><thead><tr><th>Subject Code</th><th>Subject Name</th><th class="num">Credits</th><th class="num">Grade</th><th>Exam session</th></tr></thead><tbody>${cell}</tbody></table></div>
 <div class="semester-metrics">
@@ -11853,7 +11860,7 @@ function reportModel(sid){
       ["Semester",REPORT_SEMESTER_WORDS[sid-1]||`SEMESTER ${sid}`],
       ["Student's Name",String(u.n||"-").toUpperCase()]
     ],
-    subjects:rowsFor(sid).map(r=>({code:r.code||"-",name:r.name||"-",credits:String(r.credits),grade:r.grade||"-"})),
+    subjects:rowsFor(sid).map(r=>({code:r.code||"-",name:r.name||"-",credits:r.audit&&!r.credits?"-":String(r.credits),grade:r.grade||"-"})),
     performance:(()=>{const a=semesterTotals(sid),b=cumulativeTotals(sid),f=v=>v==null?'-':Number(v).toFixed(2);return[a.credits,f(a.gp),f(L[0]),L[1]===null?'-':b.credits,L[1]===null?'-':f(b.gp),f(L[1])]})(),
     sgpa:L[0]===null?'-':L[0].toFixed(2),cgpa:L[1]===null?'-':L[1].toFixed(2),note:REPORT_NOTE
   };
