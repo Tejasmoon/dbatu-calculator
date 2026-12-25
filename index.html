@@ -120,6 +120,12 @@
       margin-bottom: 18px;
     }
 
+    /* Copy of the semester / overall boxes at the top of the Old Calculator */
+    .top-metrics { margin-bottom: 18px; }
+    .top-metrics:empty { display: none; }
+    .top-metrics .semester-metrics { padding: 0; border-top: 0; }
+    .top-metrics .metric-group { background: var(--surface, #fff); }
+
     .summary-card {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -349,6 +355,38 @@
     tr.row-removed td { background: #fef2f2; }
     tr.row-removed .code, tr.row-removed .subject, tr.row-removed .struck { color: #b91c1c; text-decoration: line-through; text-decoration-thickness: 1.5px; }
     tr.row-added td { background: #fff5f5; }
+    /* Verified by the college: locked */
+    tr.row-verified td { background: #f0fdf4; }
+    tr.row-verified td:first-child { box-shadow: inset 3px 0 0 #16a34a; }
+    tr.row-verified input, tr.row-verified textarea, tr.row-verified button,
+    .sem-exam-block.is-verified button:disabled, .sem-exam-block.is-verified input:disabled { cursor: not-allowed; color: #344054;
+      -webkit-text-fill-color: #344054; opacity: 1; }
+    tr.row-verified .exam-chevron, .sem-exam-block.is-verified button:disabled .exam-chevron { display: none; }
+    .sem-exam-block.is-verified { background: #f0fdf4; border-color: #86efac; }
+    .verified-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 7px; border-radius: 999px;
+      background: #dcfce7; color: #166534; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .final-exam-title .verified-badge { margin: 0 0 0 8px; vertical-align: middle; }
+    .verify-note { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #166534; }
+    .add-subject-bar[hidden] { display: none; }
+    .direct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 14px; }
+    .direct-label { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .direct-label input { width: 20px; height: 20px; margin: 0; accent-color: #1d4ed8; cursor: pointer; }
+    .direct-label input:disabled, .direct-label:has(input:disabled) { cursor: not-allowed; }
+    .direct-row p { margin: 0; font-size: 13px; color: #475467; }
+    .direct-row .verified-badge { margin: 0; }
+    .direct-row [hidden] { display: none; }
+    #popup-contact-note { margin: 2px 0 10px; font-size: 13px; line-height: 1.45; color: #475467; }
+    .details-hint[hidden] { display: none; }
+    .semester-tab.is-verified::after { content: "\2713"; margin-left: 5px; font-weight: 800; }
+    .student-chip.is-verified .student-chip-name::after { content: "\2713\00a0 Verified"; margin-left: 8px; font-size: 11px; font-weight: 800; color: #166534; }
+    #popup-student-name:disabled { background: #f0fdf4; color: #344054; -webkit-text-fill-color: #344054; opacity: 1; cursor: not-allowed; }
+
+    .history-tag.is-staff { background: #dcfce7; color: #166534; }
+    .cloud-dialog-field { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 14px; }
+    .cloud-dialog-field[hidden] { display: none; }
+    .cloud-dialog-label { font-size: 13px; font-weight: 700; color: #344054; }
+    .cloud-dialog-field input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1.5px solid #d0d5dd; border-radius: 10px; }
+    .cloud-dialog-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .2); }
     tr.row-removed td:first-child, tr.row-added td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
     .row-note { margin-top: 3px; font-size: 11px; font-weight: 700; color: #b91c1c; }
     .removed-grade { color: #b91c1c; font-weight: 700; }
@@ -720,6 +758,10 @@
       tr.row-removed, tr.row-added { box-shadow: inset 3px 0 0 #dc2626; }
       tr.row-removed td:first-child, tr.row-added td:first-child { box-shadow: none; }
       tr.row-removed { background: #fef2f2; }
+      tr.row-verified { background: #f0fdf4; box-shadow: inset 3px 0 0 #16a34a; }
+      tr.row-verified td { background: transparent; }
+      tr.row-verified td:first-child { box-shadow: none; }
+
     tr.row-added { background: #fff5f5; }
       .add-subject-bar { padding: 10px 11px; }
       .grade-input { width: 100%; max-width: 66px; padding: 7px 3px; font-size: 13px; }
@@ -1103,7 +1145,6 @@
       color: #444;
     }
 
-
     /* A4 report isolation: prevent calculator/mobile table rules from leaking into the report. */
     .report-page,
     .report-page * {
@@ -1432,7 +1473,6 @@
       }
     }
 
-  
     /* Final grade-report print/preview isolation fixes */
     #grade-report-page,
     #grade-report-page * {
@@ -1543,7 +1583,6 @@
       }
     }
 
-  
     /* Final requested grade-report layout changes */
     #grade-report-page .report-performance {
       width: 100% !important;
@@ -1590,7 +1629,6 @@
       }
     }
 
-  
     /* Direct report export controls */
     .report-actions.report-actions-three {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1770,7 +1808,6 @@
       }
     }
 
-  
     /* Pixel-parity preview:
        the visible preview is the same Canvas2D render used for PDF/JPG export. */
     .report-source-stage {
@@ -2074,6 +2111,50 @@
 
     .exam-other-inner { min-height: 0; overflow: hidden; padding: 3px; margin: -3px; }
     .exam-other-inner input.is-edited { color: #b91c1c; border-color: #ef4444; background: #fef2f2; }
+
+    /* Exam per subject (Old Calculator table) */
+    .subject-exam { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 7px; }
+    .subject-exam-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .subject-exam-select { flex: 1 1 220px; min-width: 0; }
+    .subject-exam-trigger { padding: 6px 9px; font-size: 13px; min-height: 36px; }
+    .subject-exam-trigger .exam-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .subject-exam-trigger.is-invalid { border-color: #ef4444; background: #fef2f2; }
+    .subject-exam-other {
+      flex: 1 1 100%; min-width: 0; font: inherit; font-size: 13px; padding: 7px 9px;
+      border: 1px solid #d1d5db; border-radius: 9px; background: #fff; color: var(--text);
+    }
+    .subject-exam-other.is-missing { border-color: #ef4444; background: #fef2f2; }
+    .subject-exam-other:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    /* Examination on the marksheet (above the SGPA / CGPA boxes) */
+    .final-exam { margin: 16px 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .final-exam-title { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
+    .final-exam-title .req { color: var(--danger); font-style: normal; }
+    .final-exam-auto { margin: -5px 0 9px; font-size: 12.5px; color: var(--muted); }
+    .final-exam-auto[hidden] { display: none; }
+    .final-exam .exam-other-inner input {
+      width: 100%; font: inherit; font-size: 15px; border: 1px solid #d1d5db; background: #fff; color: var(--text);
+      border-radius: 9px; padding: 9px 10px; outline: none;
+      transition: border-color .18s ease, box-shadow .2s ease, background-color .2s ease, color .18s ease;
+    }
+    .final-exam .exam-other-inner input:focus { border-color: #6b7280; box-shadow: 0 0 0 3px rgba(17,24,39,.08); }
+    .final-exam .exam-other-inner input.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(180, 35, 24, .10); }
+    .final-exam .exam-other-inner input.is-edited { color: #b91c1c; border-color: #ef4444; background: #fef2f2; }
+    @media (max-width: 640px) { .final-exam { margin: 12px; padding: 12px; } }
+
+    /* Details popup: hint under an optional name */
+    .details-hint { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+    .details-hint[hidden], #popup-name-req[hidden] { display: none; }
+
+    /* Marksheet dialog: the semester's examination, read-only */
+    .sem-card-exam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 10px 0 12px; }
+    .sem-card-exam-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); flex-basis: 100%; }
+    .sem-card-exam-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .sem-card-exam-name.is-missing { color: var(--danger); }
+    .sem-card-exam-change { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: underline; cursor: pointer; }
+    .sem-card-exam-change:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+    .semester-head > div:first-child { flex: 1 1 auto; min-width: 0; }   /* lets the text column shrink beside History */
+    .semester-head .reset-btn { flex: 0 0 auto; }
     .exam-edit-note { margin-top: 5px; font-size: 12px; color: var(--muted, #6b7280); }
     .exam-other-inner input.is-edited + .exam-edit-note { color: #b91c1c; }
 
@@ -2325,7 +2406,6 @@
       animation-delay: calc(var(--i, 0) * 28ms);
     }
 
-
     /* Values: fade/slide in when text changes; cards glow softly when a result updates. */
     @keyframes valueSwap {
       from { opacity: 0; transform: translateY(4px); }
@@ -2468,8 +2548,6 @@
     .cloud-bar[data-tone="warn"] .cloud-status { color: #b54708; }
     .cloud-bar[data-tone="busy"] .cloud-status { color: var(--accent); }
     .cloud-bar[data-tone="error"] .cloud-status,
-    .cloud-bar[data-tone="locked"] .cloud-status { color: var(--danger); }
-    .cloud-bar[data-tone="locked"] { border-color: #fda29b; background: #fff8f7; }
     .cloud-actions { display: flex; gap: 8px; flex: 0 0 auto; }
     .cloud-btn { min-width: 92px; }
     .cloud-btn:disabled { opacity: .55; cursor: not-allowed; }
@@ -2502,6 +2580,11 @@
     .history-tag.is-current { background: #ecfdf3; border-color: #a6e9c1; color: #067647; }
     .history-tag.is-branch { background: #fff6ed; border-color: #fdcf9e; color: #b54708; }
     .cloud-dialog-actions { gap: 8px; flex-wrap: wrap; }
+    .cloud-dialog-actions.is-stacked { flex-direction: column; align-items: stretch; }
+    .cloud-dialog-actions.is-stacked > button { width: 100%; }
+    .choice-button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 11px 14px; height: auto; min-height: 56px; }
+    .choice-caption { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .choice-label { font-size: 16px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
     .cloud-dialog-overlay { z-index: 3100; }
 
     /* Snackbar notification (submit + shared-link messages). */
@@ -2537,9 +2620,9 @@
     @media print {
       .snackbar { display: none !important; }
 
-      /* Outside admin mode, Ctrl+P never prints the marksheet. */
-      body:not(.is-admin) > * { display: none !important; }
-      body:not(.is-admin)::before {
+      /* Ctrl+P never prints the marksheet: it is saved to the college first, then downloaded. */
+      body > * { display: none !important; }
+      body::before {
         content: "Printing is not available on this page.";
         display: block;
         padding: 20mm;
@@ -2561,7 +2644,6 @@
       line-height: 1.4;
     }
     .report-submit-status.is-done { background: #ecfdf3; border-color: #a6e9c1; color: #067647 !important; }
-    .report-submit-status.is-admin { background: var(--soft); border-color: var(--line); color: var(--muted) !important; }
     .report-submit-status:empty { display: none; }
 
     .report-dialog-footer {
@@ -2791,6 +2873,7 @@
     }
 
     .student-chip[hidden] { display: none; }
+    .student-chip.is-missing-name { border-style: dashed; color: var(--muted); }
     .student-chip:hover { border-color: #9ca3af; }
 
     .student-chip:focus-visible {
@@ -3008,7 +3091,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           class="entry-badge"
           id="direct-second-year-badge"
           role="status"
-          title="Semesters 1 and 2 are blank, so CGPA is calculated from Semester 3 onward."
+          title="CGPA is calculated from Semester 3 onward."
           hidden
         >Direct Second Year</span>
       </div>
@@ -3028,28 +3111,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     <!-- Tabs are generated from CURRICULA (one per scheme). -->
     <div class="scheme-tabs" id="scheme-tabs" aria-label="Curriculum scheme"></div>
 
-    <section class="summary" aria-label="Current result summary">
-      <div class="summary-card">
-        <div class="summary-label">Semester SGPA</div>
-        <div class="summary-value" id="summary-sgpa">—</div>
-        <div class="summary-status" id="summary-sgpa-status">Enter all grades</div>
-      </div>
-      <div class="summary-card">
-        <div class="summary-label">Semester Credits</div>
-        <div class="summary-value" id="summary-sem-credits">—</div>
-        <div class="summary-status">Current semester</div>
-      </div>
-      <div class="summary-card">
-        <div class="summary-label">Semester Grade Points</div>
-        <div class="summary-value" id="summary-sem-gp">—</div>
-        <div class="summary-status">Σ(Credit × Grade Point)</div>
-      </div>
-      <div class="summary-card">
-        <div class="summary-label">Overall CGPA</div>
-        <div class="summary-value" id="summary-cgpa">—</div>
-        <div class="summary-status" id="summary-cgpa-status">Complete semesters in order</div>
-      </div>
-    </section>
+    <!-- Copy of the "Semester Total" and "Overall" boxes shown under the subjects (kept in step). -->
+    <section class="top-metrics" id="top-metrics" aria-label="Result summary"></section>
+
+    <div class="direct-row">
+      <label class="direct-label">
+        <input type="checkbox" id="direct-check" aria-describedby="direct-check-hint">
+        <span>Direct 2nd year student</span>
+      </label>
+      <span class="verified-badge" id="direct-check-verified" hidden>Verified</span>
+      <p id="direct-check-hint"></p>
+    </div>
 
     <div class="toolbar">
       <nav class="semester-tabs" id="semester-tabs" aria-label="Semester navigation"></nav>
@@ -3357,15 +3429,29 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       <p class="warn-intro" id="student-popup-intro"></p>
       <div class="details-fields">
         <label class="report-field">
-          <span>Student's Name <em class="req" aria-hidden="true">*</em></span>
+          <span>Student's Name <em class="req" id="popup-name-req" aria-hidden="true">*</em></span>
           <input id="popup-student-name" type="text" autocomplete="name" maxlength="90"
-                 placeholder="Full name as per marksheet">
+                 placeholder="Full name as per marksheet" aria-describedby="popup-name-hint">
+          <small class="details-hint" id="popup-name-hint" hidden>Saved before? Just enter your PRN: your name fills in from your saved results.</small>
         </label>
         <label class="report-field">
           <span>PRN <em class="req" aria-hidden="true">*</em></span>
           <input id="popup-prn" type="text" autocomplete="off" maxlength="24" spellcheck="false"
                  placeholder="Enter your PRN">
         </label>
+        <label class="report-field">
+          <span>Email (optional)</span>
+          <input id="popup-email" type="email" inputmode="email" autocomplete="email" maxlength="120" spellcheck="false"
+                 placeholder="name@example.com" aria-describedby="popup-email-hint popup-contact-note">
+          <small class="details-hint" id="popup-email-hint" hidden></small>
+        </label>
+        <label class="report-field">
+          <span>Mobile number (optional)</span>
+          <input id="popup-mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"
+                 placeholder="10-digit number" aria-describedby="popup-mobile-hint popup-contact-note">
+          <small class="details-hint" id="popup-mobile-hint" hidden></small>
+        </label>
+        <p id="popup-contact-note">If the college wants to contact you or send your marksheets, it will use this email and mobile number.</p>
       </div>
       <div class="details-error" id="student-popup-error" aria-live="polite"></div>
       <div class="warn-actions">
@@ -3401,6 +3487,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
          aria-labelledby="cloud-dialog-title" aria-describedby="cloud-dialog-text">
       <div class="store-head"><h2 id="cloud-dialog-title"></h2></div>
       <p class="warn-intro" id="cloud-dialog-text"></p>
+      <div class="cloud-dialog-field" id="cloud-dialog-field" hidden></div>
       <div class="store-footer cloud-dialog-actions" id="cloud-dialog-actions"></div>
     </div>
   </div>
@@ -3636,7 +3723,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
     };
 
-
     // "Old" follows the Non-NEP curriculum, except Semester 4 does not
     // contain Universal Human Values - II (BTUHV34).
     CURRICULA.old = JSON.parse(JSON.stringify(CURRICULA.nonnep));
@@ -3677,8 +3763,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         edits: perScheme(() => ({})),
         // Syllabus subjects the student removed: removed[scheme]["sem:index"] = true
         removed: perScheme(() => ({})),
-        // Subjects the student added: added[scheme][semesterId] = [{ id, code, name, credits, grade }]
-        added: perScheme(() => ({}))
+        // Subjects the student added: added[scheme][semesterId] = [{ id, code, name, credits, grade, exam }]
+        added: perScheme(() => ({})),
+        // Examination in which each syllabus subject was passed:
+        // subjectExams[scheme]["sem:index"] = "Supplementary Winter Semester Examination 2025"
+        subjectExams: perScheme(() => ({})),
+        // Direct second year (lateral entry), ticked by the student: no Semester 1 and 2.
+        direct: perScheme(() => false)
       };
     }
 
@@ -3828,6 +3919,95 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return addedSubjects(schemeKey, semesterId).find(entry => String(entry.id) === String(id)) || null;
     }
 
+    let subjectExamSelects = [];
+
+    // A subject's exam changes. The examination on the marksheet is chosen by the student
+    // (their latest passed result) and is never changed automatically.
+    function changeSubjectExam(schemeKey, semester, apply) {
+      apply();
+      updateResults();
+    }
+
+    // Shows the current marksheet examination in its dropdown and box (after an automatic fill).
+    function refreshFinalExamPicker(schemeKey, semester) {
+      const select = semesterExamSelects.find(item => item.prefix === `sem-exam-${semester.id}`);
+      const input = document.getElementById(`sem-exam-${semester.id}-other-input`);
+      if (!select || !input) return;
+      const ui = examUiFor(schemeKey, semester.id);
+      select.setValue(ui.choice);
+      input.value = ui.choice && ui.choice !== EXAM_OTHER ? (ui.other || ui.choice) : ui.other;
+      refreshSemesterExamBox(semester.id);
+      updateReportActionState();
+    }
+
+    // The line under the marksheet examination's title is fixed text (set in the markup).
+    function refreshFinalExamNote() {}
+
+    // ---- Examination per subject (the attempt in which the subject was passed) ----------------
+    // rowKey: "b<index>" for a syllabus subject, "a<id>" for an added one (as data-row).
+    function setSubjectExam(schemeKey, semesterId, rowKey, value) {
+      const text = cleanText(value).slice(0, 100);
+      if (rowKey[0] === "a") {
+        const entry = findAddedSubject(schemeKey, semesterId, rowKey.slice(1));
+        if (entry) entry.exam = text;
+        return;
+      }
+      const exams = state.subjectExams[schemeKey] || (state.subjectExams[schemeKey] = {});
+      const key = keyFor(semesterId, Number(rowKey.slice(1)));
+      if (text) exams[key] = text;
+      else delete exams[key];
+    }
+
+    // "Other" was picked for these rows, so their typing box stays open even while empty.
+    const subjectExamOtherOpen = new Set();
+    // Set once a download was stopped for missing exams: from then on empty exam boxes show red.
+    let showMissingSubjectExams = false;
+
+    function subjectExamOptionsHtml(value, { withOther = true, placeholder = "Select exam…", otherSelected = false } = {}) {
+      const listed = Boolean(value) && isListedExamination(value);
+      let html = `<option value=""${value || otherSelected ? "" : " selected"}>${placeholder}</option>`;
+      examGroups().forEach(group => {
+        if (group.label === "Other") return;
+        html += `<optgroup label="${escapeHtml(group.label)}">` + group.options.map(option =>
+          `<option value="${escapeHtml(option.value)}"${listed && option.value === value ? " selected" : ""}>${escapeHtml(option.label)}</option>`
+        ).join("") + `</optgroup>`;
+      });
+      if (withOther) {
+        const chosen = otherSelected || (Boolean(value) && !listed);
+        html += `<option value="${EXAM_OTHER}"${chosen ? " selected" : ""}>Other (type it yourself)</option>`;
+      }
+      return html;
+    }
+
+    // Chronological order of listed exams: year, then Summer before Winter, then the attempt
+    // (Regular, Revaluation, Remedial, Supplementary, Revaluation Supplementary).
+    function examOrderKey(name) {
+      examGroups();
+      const parts = examNameParts.get(name);
+      if (!parts) return null;
+      const [patternIndex, seasonIndex, year] = parts;
+      const attempt = EXAMINATION_ATTEMPT_ORDER.indexOf(patternIndex);
+      return year * 100 + (EXAMINATION_SEASONS[seasonIndex] === "Summer" ? 0 : 10) + attempt;
+    }
+
+    // The latest exam among a semester's subjects ("" unless every printed subject has a listed exam).
+    function latestSubjectExam(schemeKey, semester) {
+      const rows = semesterRows(schemeKey, semester).filter(row => !row.removed);
+      if (!rows.length || rows.some(row => !row.exam || examOrderKey(row.exam) === null)) return "";
+      return rows.reduce((best, row) => (examOrderKey(row.exam) > examOrderKey(best) ? row.exam : best), rows[0].exam);
+    }
+
+    // Semesters with grades where a printed subject has no exam yet.
+    function missingSubjectExams() {
+      const problems = [];
+      SCHEME_KEYS.forEach(schemeKey => CURRICULA[schemeKey].semesters.forEach(semester => {
+        if (isSemesterBlank(schemeKey, semester)) return;
+        const missing = semesterRows(schemeKey, semester).filter(row => !row.removed && !row.exam).length;
+        if (missing) problems.push({ schemeKey, semester, missing });
+      }));
+      return problems;
+    }
+
     // Subjects are ordered by the ending number of their code: the last two digits of the
     // last group of digits (BTBS101 → 01, BTBS102P → 02, BTES211P → 11, BTCOF408 → 08).
     // Codes without a number go after those with one, and subjects without a code go last.
@@ -3861,7 +4041,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           audit: Boolean(subject.audit) && !eff.credits, auditSubject: Boolean(subject.audit),
           removed: isRemoved(schemeKey, semester.id, index),
           code: eff.code, name: eff.name, credits: eff.credits, creditsMissing: false,
-          grade: auditGrade(schemeKey, semester.id, index, subject)
+          grade: auditGrade(schemeKey, semester.id, index, subject),
+          exam: (state.subjectExams[schemeKey] || {})[keyFor(semester.id, index)] || ""
         };
       });
       addedSubjects(schemeKey, semester.id).forEach((entry, n) => rows.push({
@@ -3870,7 +4051,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         code: entry.code || "", name: entry.name || "",
         credits: entry.credits === null || entry.credits === undefined ? 0 : entry.credits,
         creditsMissing: entry.credits === null || entry.credits === undefined,
-        grade: entry.grade || ""
+        grade: entry.grade || "",
+        exam: entry.exam || ""
       }));
       return rows.sort((a, b) => compareCodes(a.code, b.code) || a.order - b.order);
     }
@@ -3899,14 +4081,18 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return max + 1;
     }
 
+    // Semesters shown as tabs: a direct second year student has no Semester 1 and 2.
+    function shownSemesters(schemeKey = state.activeScheme) {
+      return CURRICULA[schemeKey].semesters.filter(semester => semester.id >= 3 || !state.direct[schemeKey]);
+    }
+
     function renderSemesterTabs() {
       const container = document.getElementById("semester-tabs");
-      const scheme = getScheme();
       const activeId = state.activeSemester[state.activeScheme];
 
       // Same scheme: only move the active state, so colour transitions can play.
       if (container.dataset.scheme === state.activeScheme &&
-          container.children.length === scheme.semesters.length) {
+          container.children.length === shownSemesters().length) {
         container.querySelectorAll(".semester-tab").forEach(button => {
           button.classList.toggle("active", Number(button.dataset.semester) === activeId);
         });
@@ -3915,7 +4101,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const hadTabs = Boolean(container.dataset.scheme);
       container.dataset.scheme = state.activeScheme;
 
-      container.innerHTML = scheme.semesters.map(semester => `
+      container.innerHTML = shownSemesters().map(semester => `
         <button
           class="semester-tab ${semester.id === state.activeSemester[state.activeScheme] ? "active" : ""}"
           type="button"
@@ -3967,6 +4153,34 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                      autocapitalize="characters" spellcheck="false" placeholder="Grade" value="${escapeHtml(grade)}"
                      ${attrs} aria-label="${escapeHtml(label || "Subject")} grade" aria-invalid="false">`;
 
+      // Examination in which the subject was passed (custom dropdown; required before downloading).
+      const examControl = (rowKey, exam, label) => {
+        const pfx = `subj-exam-${rowKey}`;
+        const listed = Boolean(exam) && isListedExamination(exam);
+        const other = (Boolean(exam) && !listed) || subjectExamOtherOpen.has(`${schemeKey}:${semester.id}:${rowKey}`);
+        const missing = showMissingSubjectExams && !exam;
+        return `
+                <div class="subject-exam" data-exam-wrap="${rowKey}">
+                  <span class="visually-hidden" id="${pfx}-subject">${escapeHtml(label || "Subject")}:</span>
+                  <span class="subject-exam-label" id="${pfx}-label">Exam passed in</span>
+                  <div class="exam-select subject-exam-select">
+                    <button type="button" class="exam-trigger subject-exam-trigger${missing && !other ? " is-invalid" : ""}" id="${pfx}-trigger"
+                            data-exam-row="${rowKey}" aria-haspopup="listbox" aria-expanded="false" aria-controls="${pfx}-listbox"
+                            aria-labelledby="${pfx}-subject ${pfx}-label ${pfx}-trigger-text" aria-invalid="${missing && !other}">
+                      <span class="exam-trigger-text is-placeholder" id="${pfx}-trigger-text">Select exam</span>
+                      <svg class="exam-chevron" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <div class="exam-menu" id="${pfx}-menu" hidden>
+                      <div class="exam-listbox" id="${pfx}-listbox" role="listbox" tabindex="-1"
+                           aria-labelledby="${pfx}-subject ${pfx}-label"></div>
+                    </div>
+                  </div>
+                  <input class="subject-exam-other${missing && other ? " is-missing" : ""}" type="text" maxlength="100" autocomplete="off"
+                         data-exam-other="${rowKey}" placeholder="Type the examination name" value="${other ? escapeHtml(exam) : ""}"
+                         aria-labelledby="${pfx}-subject ${pfx}-label"${other ? "" : " hidden"}>
+                </div>`;
+      };
+
       const rows = allRows.map(row => {
         // Subject the student added: every box editable, whole row in red.
         if (row.kind === "added") {
@@ -3984,6 +4198,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                   ${removeButton(`data-row-action="delete-added" data-added-id="${id}"`, row.name || "added subject")}
                 </div>
                 <div class="row-note row-note-added">Added subject</div>
+                ${examControl(`a${id}`, row.exam, row.name)}
               </td>
               <td class="credits"><input class="edit-field edit-credits is-edited${row.creditsMissing ? " invalid" : ""}" type="text" inputmode="decimal"
                          value="${row.creditsMissing ? "" : row.credits}" maxlength="4" placeholder="Cr" autocomplete="off"
@@ -4023,6 +4238,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                   ${removeButton(`data-row-action="remove" data-subject-index="${index}" data-row="b${index}"`, eff.name)}
                 </div>
                 <div class="audit-note" data-audit-note="${index}">${auditNoteText(row.credits)}</div>
+                ${examControl(`b${index}`, row.exam, eff.name)}
               </td>
               <td class="credits">${creditsInput(index, eff)}</td>
               <td class="grade-cell">${gradeInput(`data-subject-index="${index}" data-row="b${index}" data-audit="1"`, row.grade, eff.name, row.grade !== defaultAuditGrade(subject))}</td>
@@ -4066,6 +4282,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
                 ${nameControl}
                 ${removeButton(`data-row-action="remove" data-subject-index="${index}" data-row="b${index}"`, eff.name)}
               </div>
+              ${examControl(`b${index}`, row.exam, eff.name)}
             </td>
             <td class="credits">${creditsInput(index, eff)}</td>
             <td class="grade-cell">${gradeInput(`data-subject-index="${index}" data-row="b${index}"`, row.grade, eff.name)}</td>
@@ -4081,6 +4298,33 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             <div class="edit-hint">Press and hold a subject's code, name or credits to edit it. You can also remove a subject or add one. Changes show in <span class="edit-hint-red">red</span>; clear a box to restore the original.</div>
           </div>
           <button class="reset-btn" id="cloud-history" type="button" title="Saved versions of these results">History</button>
+        </div>
+
+        <div class="final-exam sem-exam-block" data-semester="${semester.id}">
+          <span class="final-exam-title" id="sem-exam-${semester.id}-label">Examination on the marksheet <em class="req" aria-hidden="true">*</em></span>
+          <div class="final-exam-auto" id="sem-exam-${semester.id}-auto">Choose the examination of your latest passed result for this semester.</div>
+          <div class="exam-select">
+            <button type="button" class="exam-trigger" id="sem-exam-${semester.id}-trigger"
+                    aria-haspopup="listbox" aria-expanded="false" aria-controls="sem-exam-${semester.id}-listbox"
+                    aria-labelledby="sem-exam-${semester.id}-label sem-exam-${semester.id}-trigger-text"
+                    aria-describedby="sem-exam-${semester.id}-auto">
+              <span class="exam-trigger-text is-placeholder" id="sem-exam-${semester.id}-trigger-text">Select examination</span>
+              <svg class="exam-chevron" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="exam-menu" id="sem-exam-${semester.id}-menu" hidden>
+              <div class="exam-listbox" id="sem-exam-${semester.id}-listbox" role="listbox" tabindex="-1"
+                   aria-labelledby="sem-exam-${semester.id}-label"></div>
+            </div>
+          </div>
+          <div class="exam-other" id="sem-exam-${semester.id}-other" aria-hidden="true">
+            <div class="exam-other-inner">
+              <input type="text" id="sem-exam-${semester.id}-other-input" maxlength="100" autocomplete="off"
+                     placeholder="Type the examination name"
+                     aria-label="Semester ${semester.id} examination name (other)" tabindex="-1">
+              <div class="exam-edit-note" id="sem-exam-${semester.id}-edit-note" hidden></div>
+            </div>
+          </div>
+          <div class="sem-card-hint" id="sem-exam-${semester.id}-hint" aria-live="polite"></div>
         </div>
 
         <div class="table-wrap">
@@ -4298,6 +4542,55 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           (target || document.getElementById("add-subject")).focus({ preventScroll: true });
         });
       });
+
+      // Exam per subject: custom dropdowns (torn down and rebuilt on every re-render).
+      subjectExamSelects.forEach(select => select.destroy());
+      subjectExamSelects = [];
+      document.querySelectorAll("#semester-view .subject-exam-trigger").forEach(trigger => {
+        const rowKey = trigger.dataset.examRow;
+        const openKey = `${schemeKey}:${semester.id}:${rowKey}`;
+        const other = document.querySelector(`#semester-view [data-exam-other="${rowKey}"]`);
+        const row = semesterRows(schemeKey, semester).find(item => item.key === rowKey);
+        const exam = row ? row.exam : "";
+        const select = new CustomSelect(`subj-exam-${rowKey}`, {
+          placeholder: "Select exam",
+          portal: true,
+          displayFor: value => (value === EXAM_OTHER ? "Other (typed below)" : value),
+          onSelect: value => {
+            trigger.classList.remove("is-invalid");
+            trigger.setAttribute("aria-invalid", "false");
+            changeSubjectExam(schemeKey, semester, () => {
+              if (value === EXAM_OTHER) {
+                subjectExamOtherOpen.add(openKey);
+                other.hidden = false;
+                setSubjectExam(schemeKey, semester.id, rowKey, other.value);
+              } else {
+                subjectExamOtherOpen.delete(openKey);
+                other.hidden = true;
+                other.value = "";
+                setSubjectExam(schemeKey, semester.id, rowKey, value);
+              }
+            });
+            if (value === EXAM_OTHER) setTimeout(() => other.focus(), 60);
+          }
+        });
+        select.setOptions(examGroups());
+        const listed = Boolean(exam) && isListedExamination(exam);
+        select.setValue(exam ? (listed ? exam : EXAM_OTHER) : (subjectExamOtherOpen.has(openKey) ? EXAM_OTHER : ""));
+        subjectExamSelects.push(select);
+
+        other.addEventListener("input", () => {
+          other.classList.remove("is-missing");
+          changeSubjectExam(schemeKey, semester, () => setSubjectExam(schemeKey, semester.id, rowKey, other.value));
+        });
+        other.addEventListener("blur", () => { other.value = cleanText(other.value); });
+      });
+
+      // Examination on the marksheet (above the SGPA / CGPA boxes).
+      semesterExamSelects.forEach(select => select.destroy());
+      semesterExamSelects = [];
+      setupSemesterExamPicker(semester.id);
+      refreshFinalExamNote(schemeKey, semester);
 
       document.getElementById("add-subject").addEventListener("click", () => {
         const all = state.added[schemeKey] || (state.added[schemeKey] = {});
@@ -4648,24 +4941,84 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
     }
 
-    // Direct second year (lateral entry): Semesters 1 and 2 are completely blank while at least
-    // one later semester has grades. Such students start at Semester 3, so CGPA counts only
-    // Semester 3 onward. Partially filled Semester 1/2 keeps the regular rules.
-    function isFirstYearBlank(schemeKey) {
-      const firstYear = CURRICULA[schemeKey].semesters.filter(semester => semester.id <= 2);
-      return firstYear.length === 2 && firstYear.every(semester => isSemesterBlank(schemeKey, semester));
+    // Direct second year (lateral entry) is ticked above the semesters. Such students start at
+    // Semester 3: Semesters 1 and 2 are not shown and CGPA counts only Semester 3 onward.
+    function isDirectSecondYear(schemeKey) {
+      return Boolean(state.direct[schemeKey]);
     }
 
-    function isDirectSecondYear(schemeKey) {
-      const later = CURRICULA[schemeKey].semesters.filter(semester => semester.id >= 3);
-      return isFirstYearBlank(schemeKey) &&
-        later.some(semester => !isSemesterBlank(schemeKey, semester));
+    // Semesters 1 and 2 empty while a later one has grades (used only to suggest the tick).
+    function looksDirectSecondYear(schemeKey) {
+      const blank = semester => isSemesterBlank(schemeKey, semester);
+      return CURRICULA[schemeKey].semesters.every(semester => semester.id > 2 || blank(semester)) &&
+        CURRICULA[schemeKey].semesters.some(semester => semester.id > 2 && !blank(semester));
+    }
+
+    // Results saved before the tick existed carry no answer: empty first year = direct second year.
+    function inferDirect(target, schemeKey) {
+      const graded = semesterId => {
+        const semester = getSemester(schemeKey, semesterId);
+        return Object.entries(target.grades[schemeKey] || {}).some(([key, grade]) => {
+          const [sem, index] = key.split(":").map(Number);
+          return grade && sem === semesterId && semester.subjects[index] && !semester.subjects[index].audit;
+        }) || ((target.added[schemeKey] || {})[semesterId] || []).some(entry => entry.grade);
+      };
+      return !graded(1) && !graded(2) && CURRICULA[schemeKey].semesters.some(semester => semester.id > 2 && graded(semester.id));
+    }
+
+    const FIRST_YEAR_KEY = /^[12](:|$)/;
+    const FIRST_YEAR_PARTS = ["grades", "selections", "edits", "removed", "subjectExams", "exams", "added"];
+    function firstYearHasData(schemeKey) {
+      return FIRST_YEAR_PARTS.some(part => Object.entries(state[part][schemeKey] || {}).some(([key, value]) =>
+        FIRST_YEAR_KEY.test(key) && (Array.isArray(value) ? value.length : value)));
+    }
+
+    function refreshDirectBox() {
+      const box = document.getElementById("direct-check");
+      const schemeKey = state.activeScheme;
+      const on = isDirectSecondYear(schemeKey);
+      let locked = Boolean(verifiedForPage().direct);
+
+      box.checked = on;
+      box.disabled = locked;
+      document.getElementById("direct-check-verified").hidden = !locked;
+      document.getElementById("direct-check-hint").textContent = on
+        ? "Semester 1 and 2 are not needed. CGPA is counted from Semester 3."
+        : looksDirectSecondYear(schemeKey)
+          ? "Semester 1 and 2 are empty. If you joined directly in 2nd year, tick this box."
+          : "Tick this if you joined directly in 2nd year (no Semester 1 and 2).";
+    }
+
+    async function changeDirect(on) {
+      const schemeKey = state.activeScheme;
+      if (on && firstYearHasData(schemeKey)) {
+        let verified = semesterHasVerified(schemeKey, 1) || semesterHasVerified(schemeKey, 2);
+
+        if (verified) {
+          refreshDirectBox();
+          showSnackbar("Semester 1 or 2 has items verified by the college, so this can't be ticked.", true, 6000);
+          return;
+        }
+        const choice = await cloudAsk({
+          title: "Clear Semester 1 and 2?",
+          text: "A direct 2nd year student has no Semester 1 and 2. What is entered in them will be cleared.",
+          buttons: [{ label: "Cancel", value: null }, { label: "Clear and tick", value: "ok", primary: true }]
+        });
+        if (choice !== "ok") { refreshDirectBox(); return; }
+        FIRST_YEAR_PARTS.forEach(part => Object.keys(state[part][schemeKey] || {})
+          .filter(key => FIRST_YEAR_KEY.test(key)).forEach(key => { delete state[part][schemeKey][key]; }));
+        examUi.clear();
+
+      }
+      state.direct[schemeKey] = on;
+      if (on && state.activeSemester[schemeKey] < 3) state.activeSemester[schemeKey] = 3;
+      render();
+      refreshSubmitState();
     }
 
     function cumulativeState(schemeKey, throughSemesterId) {
-      // With Semesters 1 and 2 blank, CGPA for Semester 3+ starts at Semester 3.
-      const startSemesterId =
-        throughSemesterId >= 3 && isFirstYearBlank(schemeKey) ? 3 : 1;
+      // Direct second year: CGPA starts at Semester 3.
+      const startSemesterId = throughSemesterId >= 3 && isDirectSecondYear(schemeKey) ? 3 : 1;
       const semesters = CURRICULA[schemeKey].semesters
         .filter(semester => semester.id >= startSemesterId && semester.id <= throughSemesterId);
 
@@ -4702,6 +5055,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Website-only indicator; the PDF/JPG report never mentions it.
       const directSecondYear = isDirectSecondYear(schemeKey);
       setBadgeVisible(directSecondYear);
+      refreshDirectBox();
       // Direct second year: switch the website background to the blue theme, but only while the
       // Old Calculator tab is shown (the Grade Portal keeps its own background).
       document.body.classList.toggle("direct-second-year",
@@ -4717,7 +5071,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (!result.complete) {
         setAnimatedText("summary-sgpa", "—");
         setAnimatedText("summary-sgpa-status", "Enter all grades");
-        document.getElementById("summary-sgpa-status").classList.remove("error");
+        document.getElementById("summary-sgpa-status")?.classList.remove("error");
         setAnimatedText("summary-sem-gp", "—");
         setAnimatedText("metric-sem-gp", "—");
         setAnimatedText("metric-sgpa", "—");
@@ -4730,7 +5084,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         if (result.hasFail) {
           setAnimatedText("summary-sgpa", "—");
           setAnimatedText("summary-sgpa-status", "FF present");
-          document.getElementById("summary-sgpa-status").classList.add("error");
+          document.getElementById("summary-sgpa-status")?.classList.add("error");
           setAnimatedText("metric-sgpa", "—");
           setAnimatedText("semester-result", "SGPA: Not awarded (FF)");
           document.getElementById("semester-result").classList.add("error");
@@ -4738,7 +5092,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const sgpa = formatGpa(result.sgpa);
           setAnimatedText("summary-sgpa", sgpa);
           setAnimatedText("summary-sgpa-status", `${result.credits} credits · ${result.gradePoints.toFixed(2)} grade points`);
-          document.getElementById("summary-sgpa-status").classList.remove("error");
+          document.getElementById("summary-sgpa-status")?.classList.remove("error");
           setAnimatedText("metric-sgpa", sgpa);
           setAnimatedText("semester-result", `SGPA: ${sgpa}`);
           document.getElementById("semester-result").classList.remove("error");
@@ -4748,7 +5102,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const cgpaStatus = document.getElementById("summary-cgpa-status");
 
       if (cumulative.cgpa !== null) {
-        cgpaStatus.classList.remove("error");
+        cgpaStatus?.classList.remove("error");
         setAnimatedText("summary-cgpa", formatGpa(cumulative.cgpa));
         setAnimatedText("summary-cgpa-status", `${cumulative.credits} credits · ${cumulative.gradePoints.toFixed(2)} grade points`);
         setAnimatedText("metric-overall-credits", cumulative.credits);
@@ -4758,18 +5112,39 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         setAnimatedText("summary-cgpa", "—");
         if (cumulative.reason === "fail") {
           setAnimatedText(cgpaStatus, `Not awarded — FF in Semester ${cumulative.semesterId}`);
-          cgpaStatus.classList.add("error");
+          cgpaStatus?.classList.add("error");
         } else {
           setAnimatedText(cgpaStatus, cumulative.semesterId === semester.id
             ? "Complete this semester"
             : `Complete Semester ${cumulative.semesterId} first`);
-          cgpaStatus.classList.remove("error");
+          cgpaStatus?.classList.remove("error");
         }
         setAnimatedText("metric-overall-credits", "—");
         setAnimatedText("metric-overall-gp", "—");
         setAnimatedText("metric-cgpa", "—");
       }
     }
+
+    // The top of the page shows a copy of the "Semester Total" / "Overall up to Semester N" boxes
+    // from under the subjects: re-copied (without ids) whenever those change, numbers animating too.
+    (function keepTopMetricsInStep() {
+      const top = document.getElementById("top-metrics");
+      const view = document.getElementById("semester-view");
+      if (!top || !view) return;
+      let queued = false;
+      const copy = () => {
+        queued = false;
+        const source = view.querySelector(".semester-metrics");
+        if (!source) { top.replaceChildren(); return; }
+        const clone = source.cloneNode(true);
+        clone.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
+        top.replaceChildren(clone);
+      };
+      new MutationObserver(() => {
+        if (!queued) { queued = true; requestAnimationFrame(copy); }
+      }).observe(view, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class"] });
+      copy();
+    })();
 
     function renderGradeScale() {
       const scale = document.getElementById("grade-scale");
@@ -4912,6 +5287,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
         renderSemesterTabs();
         renderSemesterView();
+        applyVerifyUi();
         renderGradeScale();
         updateResults();
         syncReportFields();
@@ -5295,7 +5671,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     const V6_SCHEMES = ["nep", "nonnep", "old"];
     const V6_GRADES = ["", "EX", "AA", "AB", "BB", "BC", "CC", "CD", "DD", "DE", "EE", "FF", "PP"]; // max 15 entries; 15 = escape
     const V6_YEARS = ["FIRST", "SECOND", "THIRD", "FOURTH"];
+    // Same positions as the legacy table; position 0 now reads "Regular {season} …" (links that
+    // stored the old wording decode to the new one).
     const V6_EXAM_PATTERNS = LEGACY_EXAM_PATTERNS.slice(); // may be appended to, max 16
+    V6_EXAM_PATTERNS[0] = "Regular {season} Semester Examinations {year}";
     const V6_EXAM_SEASONS = LEGACY_EXAM_SEASONS.slice();   // may be appended to, max 16
     const V6_TAG_ACTIVE = 1, V6_TAG_SCHEME = 2, V6_TAG_DETAILS = 3;
     const V6_EXAM_LISTED = 1, V6_EXAM_TEXT = 2, V6_PRN = 4, V6_NAME = 8, V6_YEAR = 16;
@@ -5350,6 +5729,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     }
 
     function encodeListedExam(exam) {
+      exam = normalizeExamName(exam);
       const match = /(\d{4})/.exec(exam);
       if (!match) return null;
       const year = Number(match[1]);
@@ -5405,6 +5785,19 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // subjects the student added ([semester, code, name, credits, grade]).
     const TAG_SUBJECT_LIST = 7;
 
+    // Tag 8: direct second year, one byte per scheme: schemeRef, 1 = ticked / 0 = not ticked.
+    // Written when ticked, or when an empty first year would otherwise be read as ticked.
+    const TAG_DIRECT = 8;
+    function pushDirectSections(pushSection) {
+      SCHEME_KEYS.forEach(schemeKey => {
+        if (!state.direct[schemeKey] && !inferDirect(state, schemeKey)) return;
+        const payload = [];
+        pushSchemeRef(payload, schemeKey);
+        payload.push(state.direct[schemeKey] ? 1 : 0);
+        pushSection(TAG_DIRECT, payload);
+      });
+    }
+
     function pushSubjectListSections(pushSection) {
       SCHEME_KEYS.forEach(schemeKey => {
         const removed = Object.keys(state.removed[schemeKey] || {}).map(key => {
@@ -5413,21 +5806,39 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const subject = semester && semester.subjects[index];
           return subject ? [semesterId, index, baseSubject(subject).code] : null;
         }).filter(Boolean);
+        // Exam names are listed once (x) and referred to by position.
+        const examNames = [];
+        const examIndex = name => {
+          let i = examNames.indexOf(name);
+          if (i === -1) { examNames.push(name); i = examNames.length - 1; }
+          return i;
+        };
         const added = [];
         Object.entries(state.added[schemeKey] || {}).forEach(([semesterId, list]) => list.forEach(entry => {
-          added.push([Number(semesterId), entry.code || "", entry.name || "", entry.credits ?? null, entry.grade || ""]);
+          const item = [Number(semesterId), entry.code || "", entry.name || "", entry.credits ?? null, entry.grade || ""];
+          if (entry.exam) item.push(examIndex(entry.exam));
+          added.push(item);
         }));
+        const subjectExams = [];
+        Object.entries(state.subjectExams[schemeKey] || {}).forEach(([key, exam]) => {
+          const [semesterId, index] = key.split(":").map(Number);
+          const semester = CURRICULA[schemeKey].semesters.find(item => item.id === semesterId);
+          const subject = semester && semester.subjects[index];
+          if (subject && exam) subjectExams.push([semesterId, index, baseSubject(subject).code, examIndex(exam)]);
+        });
         // Grades typed for audit subjects (the usual grade sections skip audit subjects).
         const auditGrades = [];
         CURRICULA[schemeKey].semesters.forEach(semester => semester.subjects.forEach((subject, index) => {
           const grade = subject.audit ? getStoredGrade(schemeKey, semester.id, index) : "";
           if (grade) auditGrades.push([semester.id, index, subject.code, grade]);
         }));
-        if (!removed.length && !added.length && !auditGrades.length) return;
+        if (!removed.length && !added.length && !auditGrades.length && !subjectExams.length && !examNames.length) return;
         const payload = [];
         pushSchemeRef(payload, schemeKey);
         const data = { r: removed, a: added };
         if (auditGrades.length) data.g = auditGrades;
+        if (examNames.length) data.x = examNames;
+        if (subjectExams.length) data.e = subjectExams;
         pushVstr(payload, JSON.stringify(data));
         pushSection(TAG_SUBJECT_LIST, payload);
       });
@@ -5709,6 +6120,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       pushSemesterExamSections(pushSection);
       pushSubjectEditSections(pushSection);
       pushSubjectListSections(pushSection);
+      pushDirectSections(pushSection);
       const details = encodeDetailsPayload(true);
       if (details) pushSection(V6_TAG_DETAILS, details);
       return SHARE_CODEC.encode(out);
@@ -5853,6 +6265,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           readSubjectEditSection(section, result);
         } else if (tag === TAG_SUBJECT_LIST) {
           readSubjectListSection(section, result);
+        } else if (tag === TAG_DIRECT) {
+          const schemeKey = readSchemeRef(section);
+          result.direct = { ...(result.direct || {}), [schemeKey]: section.u8() === 1 };
         } else if (tag === V6_TAG_DETAILS) {
           result.details = parseV7Details(section);
         }
@@ -5880,8 +6295,12 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         });
         Object.keys((target.removed && target.removed[schemeKey]) || {}).forEach(key => parts.push(`R:${schemeKey}:${key}`));
         Object.entries((target.added && target.added[schemeKey]) || {}).forEach(([semesterId, list]) => list.forEach((entry, n) => {
-          parts.push(`N:${schemeKey}:${semesterId}:${n}:${entry.code}|${entry.name}|${entry.credits ?? ""}|${entry.grade}`);
+          parts.push(`N:${schemeKey}:${semesterId}:${n}:${entry.code}|${entry.name}|${entry.credits ?? ""}|${entry.grade}|${entry.exam || ""}`);
         }));
+        Object.entries((target.subjectExams && target.subjectExams[schemeKey]) || {}).forEach(([key, exam]) => {
+          if (exam) parts.push(`Q:${schemeKey}:${key}:${exam}`);
+        });
+        if (target.direct && target.direct[schemeKey]) parts.push(`T:${schemeKey}`);
       });
       const d = details || {};
       parts.push(`D:${d.exam || ""}|${d.prn || ""}|${d.name || ""}|${d.year || ""}`);
@@ -6277,6 +6696,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         target.edits[schemeKey] = {};
         target.removed[schemeKey] = {};
         target.added[schemeKey] = {};
+        if (!target.subjectExams) target.subjectExams = perScheme(() => ({}));
+        target.subjectExams[schemeKey] = {};
       });
 
       Object.entries(shared.schemes).forEach(([schemeKey, data]) => {
@@ -6350,10 +6771,22 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             target.grades[schemeKey][keyFor(semesterId, index)] = grade;
           }
         });
+        const examNames = (Array.isArray(data.x) ? data.x : []).map(name => normalizeExamName(String(name || "")).slice(0, 100));
+        const examAt = i => (Number.isInteger(i) && i >= 0 && i < examNames.length ? examNames[i] : "");
+        (Array.isArray(data.e) ? data.e : []).forEach(item => {
+          if (!Array.isArray(item)) return;
+          const [semesterId, index, baseCode, examI] = item;
+          const semester = CURRICULA[schemeKey].semesters.find(x => x.id === semesterId);
+          const subject = semester && semester.subjects[index];
+          const exam = examAt(examI);
+          if (subject && exam && syllabusCodeMatches(subject, -1, baseCode)) {
+            target.subjectExams[schemeKey][keyFor(semesterId, index)] = exam;
+          }
+        });
         let id = 0;
         (Array.isArray(data.a) ? data.a : []).forEach(item => {
           if (!Array.isArray(item)) return;
-          const [semesterId, code, name, credits, grade] = item;
+          const [semesterId, code, name, credits, grade, examI] = item;
           if (!CURRICULA[schemeKey].semesters.some(x => x.id === semesterId)) return;
           const entry = {
             id: ++id,
@@ -6362,6 +6795,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             credits: typeof credits === "number" && parseCredits(String(credits)) !== null ? credits : null,
             grade: allowedGrades(schemeKey).includes(grade) ? grade : ""
           };
+          if (examAt(examI)) entry.exam = examAt(examI);
           (target.added[schemeKey][semesterId] || (target.added[schemeKey][semesterId] = [])).push(entry);
         });
       });
@@ -6371,11 +6805,18 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         if (!CURRICULA[schemeKey]) return;
         Object.entries(exams || {}).forEach(([semesterId, exam]) => {
           const id = Number(semesterId);
-          const text = cleanText(exam);
+          const text = normalizeExamName(exam);
           if (text && CURRICULA[schemeKey].semesters.some(semester => semester.id === id)) {
             target.exams[schemeKey][id] = text;
           }
         });
+      });
+
+      if (!target.direct) target.direct = perScheme(() => false);
+      SCHEME_KEYS.forEach(schemeKey => {
+        const told = shared.direct && shared.direct[schemeKey];
+        target.direct[schemeKey] = told === undefined ? inferDirect(target, schemeKey) : told;
+        if (target.direct[schemeKey] && target.activeSemester[schemeKey] < 3) target.activeSemester[schemeKey] = 3;
       });
 
       if (CURRICULA[shared.activeScheme]) target.activeScheme = shared.activeScheme;
@@ -6440,7 +6881,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (!copied) throw new Error("Copy failed");
     }
 
-
     // ---------------------------------------------------------------------
     // A4 calculated grade report
     // ---------------------------------------------------------------------
@@ -6482,7 +6922,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         grade: auditGrade(schemeKey, semester.id, index, subject)
       };
     }
-
 
     // ---------------------------------------------------------------------
     // Custom dropdown (listbox) used for Examination and elective subjects.
@@ -6781,14 +7220,28 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // year-grouped list (newest first) plus "Other" (free text).
     // Edit the patterns to change the wording; {season} and {year} are filled in.
     // ---------------------------------------------------------------------
+    // The position of each pattern is stored in saved links: never reorder, only append.
     const EXAMINATION_NAME_PATTERNS = [
-      "{season} Semester Examinations {year}",
+      "Regular {season} Semester Examinations {year}",
       "Supplementary {season} Semester Examination {year}",
       "Remedial {season} Semester Examination {year}",
       "Revaluation {season} Semester Examinations {year}",
       "Revaluation Supplementary {season} Semester Examination {year}"
     ];
     const EXAMINATION_SEASONS = ["Winter", "Summer"]; // newest first within a year
+    // Order of the attempts for one season (earliest first); also the order shown in the lists:
+    // Regular, Revaluation, Remedial, Supplementary, Revaluation Supplementary.
+    const EXAMINATION_ATTEMPT_ORDER = [0, 3, 2, 1, 4]; // pattern positions, earliest attempt first
+
+    // Names saved before "Regular" was added: "Winter Semester Examinations 2024" ->
+    // "Regular Winter Semester Examinations 2024".
+    function normalizeExamName(name) {
+      const text = cleanText(name);
+      const match = /^(Winter|Summer) Semester Examinations (\d{4})$/i.exec(text);
+      if (!match) return text;
+      const season = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase();
+      return `Regular ${season} Semester Examinations ${match[2]}`;
+    }
     const EXAMINATION_YEARS_BACK = 7; // current year and the 7 before it
     const EXAM_OTHER = "__other__";
 
@@ -6808,7 +7261,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       for (let year = currentYear; year >= currentYear - EXAMINATION_YEARS_BACK; year--) {
         const options = [];
         EXAMINATION_SEASONS.forEach((season, seasonIndex) => {
-          EXAMINATION_NAME_PATTERNS.forEach((pattern, patternIndex) => {
+          EXAMINATION_ATTEMPT_ORDER.forEach(patternIndex => {
             const name = composeExaminationName(patternIndex, seasonIndex, year);
             examNameParts.set(name, [patternIndex, seasonIndex, year]);
             options.push({ value: name, label: name });
@@ -6931,6 +7384,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (isOther && !wasOther && input) input.dataset.touched = "";
       setSemesterExam(schemeKey, semesterId, isOther ? ui.other : value);
       refreshSemesterExamBox(semesterId);
+      refreshFinalExamNote(schemeKey, getSemester());
+      refreshSubmitState();
       if (isOther && input) setTimeout(() => input.focus(), 60);
     }
 
@@ -6964,6 +7419,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         current.other = input.value;
         setSemesterExam(schemeKey, semesterId, input.value);
         refreshSemesterExamBox(semesterId);
+        refreshFinalExamNote(schemeKey, getSemester());
+        refreshSubmitState();
       });
       input.addEventListener("blur", () => {
         input.dataset.touched = "true";
@@ -7010,10 +7467,16 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const nameField = document.getElementById("report-student-name");
       if (!chip || !nameField) return;
       const name = cleanText(nameField.value);
-      chip.hidden = !name;
+      const prn = normalizePrn(document.getElementById("report-prn").value);
+      // Only a PRN entered (nothing saved for it yet): the chip offers to add the name.
+      chip.hidden = !name && !prn;
+      chip.classList.toggle("is-missing-name", !name && Boolean(prn));
+      const text = name || `PRN ${prn} · Add your name`;
       const label = document.getElementById("student-chip-name");
-      if (label.textContent !== name) label.textContent = name;
-      chip.setAttribute("aria-label", name ? `Student: ${name}. Change name or PRN` : "");
+      if (label.textContent !== text) label.textContent = text;
+      chip.classList.toggle("is-verified", Boolean(name) && name === verifiedName());
+      chip.setAttribute("aria-label", name ? `Student: ${name}. Change name or PRN`
+        : prn ? `PRN ${prn}. Add your name` : "");
     }
 
     function updateReportActionState() {
@@ -7030,7 +7493,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
 
       // Per-semester examination: hint + red outline once the student has interacted.
-      document.querySelectorAll("#report-semester-list .sem-card[data-semester]").forEach(card => {
+      document.querySelectorAll(".sem-exam-block[data-semester]").forEach(card => {
         const semesterId = Number(card.dataset.semester);
         const exam = getSemesterExam(schemeKey, semesterId);
         const isOther = examUiFor(schemeKey, semesterId).choice === EXAM_OTHER;
@@ -7046,9 +7509,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           other.setAttribute("aria-invalid", String(!exam && isOther));
         }
         if (hint) {
-          const text = exam ? "" : isOther
-            ? "Type the examination name to enable PDF, JPG and View."
-            : "Select the examination to enable PDF, JPG and View.";
+          // Shown once the student has tried to download (or opened and left the list) without one.
+          const touched = (trigger && trigger.dataset.touched === "true") || (other && other.dataset.touched === "true");
+          const text = exam || !touched ? "" : isOther
+            ? "Type the examination name. It is needed to download the marksheet."
+            : "Choose the examination. It is needed to download the marksheet.";
           if (hint.textContent !== text) hint.textContent = text;
         }
       });
@@ -7141,7 +7606,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (reportPreviewWanted) fitReportPreview();
     }
 
-
     function sizeReportPreview() {
       const shell = document.getElementById("report-preview-shell");
       const preview = document.getElementById("grade-report-preview-canvas");
@@ -7227,9 +7691,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const schemeKey = state.activeScheme;
       const filled = filledSemesters(schemeKey);
 
-      semesterExamSelects.forEach(select => select.destroy());
-      semesterExamSelects = [];
-
       if (!filled.length) {
         list.innerHTML = `<div class="sem-empty">No semester is completely filled yet. Enter every grade of a semester and it will appear here.</div>`;
         updateReportActionState();
@@ -7242,38 +7703,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const sgpa = result.sgpa !== null ? formatGpa(result.sgpa) : "—";
         const cgpa = cumulative.cgpa !== null ? formatGpa(cumulative.cgpa) : "—";
         const id = semester.id;
-        const prefix = `sem-exam-${id}`;
+        const exam = getSemesterExam(schemeKey, id);
         return `
           <div class="sem-card" role="group" aria-label="Semester ${id}" data-semester="${id}">
             <span class="sem-chip">Semester ${id}</span>
             <div class="sem-card-meta">SGPA ${sgpa} &nbsp;|&nbsp; CGPA ${cgpa}</div>
 
-            <div class="report-field sem-exam-field">
-              <span id="${prefix}-label">Examination <em class="req" aria-hidden="true">*</em></span>
-              <div class="exam-select">
-                <button type="button" class="exam-trigger" id="${prefix}-trigger"
-                        aria-haspopup="listbox" aria-expanded="false" aria-controls="${prefix}-listbox"
-                        aria-labelledby="${prefix}-label ${prefix}-trigger-text">
-                  <span class="exam-trigger-text is-placeholder" id="${prefix}-trigger-text">Select examination</span>
-                  <svg class="exam-chevron" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"
-                          stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-                <div class="exam-menu" id="${prefix}-menu" hidden>
-                  <div class="exam-listbox" id="${prefix}-listbox" role="listbox" tabindex="-1"
-                       aria-labelledby="${prefix}-label"></div>
-                </div>
-              </div>
-              <div class="exam-other" id="${prefix}-other" aria-hidden="true">
-                <div class="exam-other-inner">
-                  <input type="text" id="${prefix}-other-input" maxlength="100" autocomplete="off"
-                         placeholder="Type the examination name"
-                         aria-label="Semester ${id} examination name (other)" tabindex="-1">
-                  <div class="exam-edit-note" id="${prefix}-edit-note" hidden></div>
-                </div>
-              </div>
-              <div class="sem-card-hint" id="${prefix}-hint" aria-live="polite"></div>
+            <div class="sem-card-exam">
+              <span class="sem-card-exam-label">Examination</span>
+              <span class="sem-card-exam-name${exam ? "" : " is-missing"}">${exam ? escapeHtml(exam) : "Not chosen yet"}</span>
+              ${examIsVerified(schemeKey, id) ? '<span class="verified-badge">Verified</span>'
+                : `<button type="button" class="sem-card-exam-change" data-go-exam="${id}">${exam ? "Change" : "Choose examination"}</button>`}
             </div>
 
             <div class="sem-card-actions">
@@ -7287,8 +7727,28 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           </div>`;
       }).join("");
 
-      filled.forEach(semester => setupSemesterExamPicker(semester.id));
+      list.querySelectorAll("[data-go-exam]").forEach(button => {
+        button.addEventListener("click", () => goToSemesterExam(Number(button.dataset.goExam)));
+      });
       updateReportActionState();
+    }
+
+    // Closes the marksheet dialog and takes the student to a semester's examination field.
+    function goToSemesterExam(semesterId, message = "") {
+      closeGradeReport();
+      state.activeSemester[state.activeScheme] = semesterId;
+      render();
+      const trigger = document.getElementById(`sem-exam-${semesterId}-trigger`);
+      if (message) showSnackbar(message, true, 6000);
+      if (!trigger) return;
+      if (!getSemesterExam(state.activeScheme, semesterId)) {
+        trigger.dataset.touched = "true"; // show it in red with its hint
+        updateReportActionState();
+      }
+      setTimeout(() => {
+        trigger.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        trigger.focus({ preventScroll: true });
+      }, 80);
     }
 
     let reportReturnFocus = null;
@@ -7302,29 +7762,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       });
     }
 
-    // ---- Admin mode (office staff) ------------------------------------------------
-    // Turned on by "admin" in the address's # part: page.html#admin, or a student's
-    // share link with &admin added at the end. Share links never include it.
-    // In admin mode: no download warning, downloads are NOT submitted to the college
-    // (so opening a student's link doesn't create a second submission), and Ctrl+P
-    // prints the marksheet. Students see the same button, with the warning and
-    // automatic submission.
-    function isAdminMode() {
-      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      return [...params.keys()].some(key => key.trim().toLowerCase() === "admin");
-    }
-
-    function applyAdminMode() {
-      const admin = isAdminMode();
-      document.body.classList.toggle("is-admin", admin);
-      if (admin) {
-        // Prepare fonts and the PDF library in the background.
-        ensureReportWebFonts(8000);
-        warmUpPdfExport();
-      }
-      updateReportActionState();
-    }
-
     // The link (#s=…) this page was opened with. Links are only read when the page loads,
     // so if a DIFFERENT link is pasted into this tab the page reloads to show it, instead of
     // silently keeping the previous student's data.
@@ -7334,14 +7771,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       window.location.reload();
     }
 
-    // Typing or removing #admin in the address bar takes effect without a reload.
     window.addEventListener("hashchange", () => {
       const current = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("s") || "";
-      if (current && current !== LOADED_SHARE_PARAM) {
-        reloadPage();
-        return;
-      }
-      applyAdminMode();
+      if (current && current !== LOADED_SHARE_PARAM) reloadPage();
     });
 
     // Opens the marksheet dialog (name and PRN are already entered: see requestGradeReport).
@@ -7367,7 +7799,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const examMissingFor = [...document.querySelectorAll("#report-semester-list .sem-card[data-semester]")]
         .map(card => Number(card.dataset.semester))
         .find(id => !getSemesterExam(state.activeScheme, id));
-      const target = (examMissingFor !== undefined ? semesterExamControl(examMissingFor) : null)
+      const target = (examMissingFor !== undefined
+          ? document.querySelector(`#report-semester-list [data-go-exam="${examMissingFor}"]`) : null)
         || document.querySelector("#report-semester-list .sem-export-btn:not(:disabled)")
         || document.getElementById("close-grade-report");
       if (target) target.focus({ preventScroll: true });
@@ -7911,7 +8344,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return {
         info,
         subjects,
-        noBlankRows: true, // only the subjects themselves; no empty rows (e.g. after removing one)
         performance,
         sgpa: document.getElementById("pdf-sgpa").textContent.trim() || "-",
         cgpa: document.getElementById("pdf-cgpa").textContent.trim() || "-",
@@ -8743,14 +9175,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         return false;
       }
       if (!getSemesterExam(state.activeScheme, semesterId)) {
+        goToSemesterExam(semesterId, `Choose the examination on the marksheet for Semester ${semesterId} (above the SGPA box).`);
         const trigger = document.getElementById(`sem-exam-${semesterId}-trigger`);
-        const other = document.getElementById(`sem-exam-${semesterId}-other-input`);
         if (trigger) trigger.dataset.touched = "true";
-        if (other) other.dataset.touched = "true";
         updateReportActionState();
-        showSnackbar(`Select the examination for Semester ${semesterId} first.`, true, 5000);
-        const control = semesterExamControl(semesterId);
-        if (control) control.focus();
         return false;
       }
       return true;
@@ -8888,15 +9316,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
     });
 
-    // Ctrl+P prints the report canvas; make sure it is populated and current.
-    window.addEventListener("beforeprint", () => {
-      if (!isAdminMode()) return;
-      syncReportFields();
-      reportPreviewWanted = true;
-      renderGradeReport();
-      reportPreviewWanted = false;
-    });
-
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && !document.getElementById("student-popup").hidden) {
         closeStudentPopup();
@@ -8929,13 +9348,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const anyGrade = Object.values(state.grades).some(grades => Object.keys(grades).length > 0) ||
         Object.values(state.added).some(bySemester => Object.keys(bySemester || {}).length > 0) ||
         Object.values(state.removed).some(removed => Object.keys(removed || {}).length > 0) ||
-        Object.values(state.edits).some(edits => Object.keys(edits || {}).length > 0);
+        Object.values(state.edits).some(edits => Object.keys(edits || {}).length > 0) ||
+        Object.values(state.subjectExams).some(exams => Object.keys(exams || {}).length > 0);
       const anyExam = Object.values(state.exams).some(exams => Object.keys(exams).length > 0);
       const anyDetail = ["report-prn", "report-student-name"].some(id => {
         const field = document.getElementById(id);
         return field && String(field.value || "").trim() !== "";
       });
-      return anyGrade || anyExam || anyDetail;
+      return anyGrade || anyExam || anyDetail || Object.values(state.direct).some(Boolean);
     }
 
     // ---- Submission checks ---------------------------------------------------------
@@ -9006,7 +9426,29 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         showSnackbar(`${prefix}Enter all the grades of at least one semester before ${verb}.`, true, 6000);
         return false;
       }
+
+      const noExam = missingSubjectExams();
+      if (noExam.length) {
+        showMissingSubjectExams = true;
+        const label = item => `Sem ${item.semester.id} (${item.missing} missing)`;
+        const shown = noExam.slice(0, 3).map(label).join(", ");
+        const more = noExam.length > 3 ? ` and ${noExam.length - 3} more` : "";
+        showSnackbar(`${prefix}Choose the exam for every subject before ${verb}: ${shown}${more}.`, true, 8000);
+        goToFirstMissingExam(noExam[0]);
+        return false;
+      }
       return true;
+    }
+
+    function goToFirstMissingExam(problem) {
+      state.activeScheme = problem.schemeKey;
+      state.activeSemester[problem.schemeKey] = problem.semester.id;
+      render();
+      const box = document.querySelector("#semester-view .subject-exam-trigger.is-invalid, #semester-view .subject-exam-other.is-missing");
+      if (!box) return;
+      box.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      box.focus({ preventScroll: true });
+      replayAnimation(box, "grade-shake");
     }
 
     // =====================================================================
@@ -9044,13 +9486,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       version: 0,       // current version on the server (0 = never saved)
       versions: 0,      // how many versions exist
       savedAt: "",
-      locked: false,
       savedSig: null,   // fingerprint of the current saved version (null = not known)
       viewing: 0,       // an older version opened from History (0 = none)
       busy: "",         // "saving" | "loading" | ""
       offline: false,
       savedName: "",    // name the college has for this PRN ("" = not known)
-      nameOk: ""        // a different name the student confirmed for this PRN
+      nameOk: "",       // a different name the student confirmed for this PRN
+      verified: {}      // what the college has verified: { key: saved values }
     };
 
     // Names compared without caring about capitals or extra spaces.
@@ -9105,7 +9547,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const any = obj => Object.values(obj || {}).some(inner =>
         Object.values(inner || {}).some(value => Array.isArray(value) ? value.length > 0 : Boolean(value)));
       return any(state.grades) || any(state.added) || any(state.removed) || any(state.edits) ||
-        any(state.exams) || any(state.selections);
+        any(state.exams) || any(state.selections) || any(state.subjectExams);
     }
 
     function cloudWhen(savedAt) {
@@ -9120,8 +9562,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const exam = getSemesterExam(schemeKey, semester.id);
         const rows = semesterRows(schemeKey, semester);
         const touched = !isSemesterBlank(schemeKey, semester) || Boolean(exam) ||
-          rows.some(row => row.kind === "added" || row.removed);
+          rows.some(row => row.kind === "added" || row.removed) || semesterHasVerified(schemeKey, semester.id)
+;
         if (!touched) return;
+        const keysUsed = new Set();
         rows.forEach(row => {
           let source = "syllabus";
           if (row.kind === "added") source = "added";
@@ -9130,9 +9574,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             const base = baseSubject(row.subject, selectedElectiveIndex(schemeKey, semester.id, row.index));
             if (base && (base.code !== row.code || base.name !== row.name || base.credits !== row.credits)) source = "edited";
           }
+          // Each verification key is sent once (a second subject with the same code has none).
+          let key = verifyStableKey(schemeKey, semester.id, row);
+          if (keysUsed.has(key)) key = ""; else keysUsed.add(key);
           out.push({
-            sem: semester.id, exam, code: row.code || "", name: row.name || "",
-            credits: row.credits, grade: row.grade || "", counted: !row.removed && !row.audit, source
+            sem: semester.id, exam: row.exam || "", finalExam: exam, code: row.code || "", name: row.name || "",
+            credits: row.credits, grade: row.grade || "", counted: !row.removed && !row.audit, source,
+            key
           });
         });
       }));
@@ -9150,11 +9598,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           cgpa = cumulative.cgpa !== null ? Math.round(cumulative.cgpa * 100) / 100 : null;
         }
       }));
-      return { cgpa, sgpa };
+      // Examination printed on each semester's marksheet.
+      const exams = {};
+      SCHEME_KEYS.forEach(schemeKey => CURRICULA[schemeKey].semesters.forEach(semester => {
+        const exam = getSemesterExam(schemeKey, semester.id);
+        if (exam) exams[semester.id] = exam;
+      }));
+      return { cgpa, sgpa, exams, direct: Object.values(state.direct).some(Boolean) };
     }
 
     // GET (params) or POST (body). Retries when the server is busy or the network fails.
-    async function cloudRequest(params, body) {
+    async function cloudRequest(params, body, timeoutMs) {
       const url = new URL(cloudUrl());
       Object.entries(params || {}).forEach(([key, value]) => url.searchParams.set(key, value));
       const waits = [0, 1500, 4000];
@@ -9164,7 +9618,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         try {
           const response = await fetchWithTimeout(url.toString(), body
             ? { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }
-            : { method: "GET" });
+            : { method: "GET" }, timeoutMs);
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const result = await response.json();
           if (result && result.error === "busy") { lastError = new Error("busy"); continue; }
@@ -9177,6 +9631,289 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       cloud.offline = true;
       throw lastError || new Error("network");
     }
+
+    // ---- Email and mobile number -----------------------------------------------------------------
+    // Optional, asked with the name and PRN. They go only to the college (never into share links).
+    // Anyone can type a PRN, so the college's server returns what is saved only in masked form.
+    var contactDraft = { prn: "", email: "", mobile: "" };   // typed here, not yet at the college
+
+    function cleanEmail(value) {
+      const text = String(value || "").trim();
+      return /^[A-Za-z0-9_][^\s@<>,;:"()\[\]\\]*@[^\s@<>,;:"()\[\]\\]+\.[^\s@.<>,;:"()\[\]\\]{2,}$/.test(text) && text.length <= 120 ? text : "";
+    }
+
+    // Indian numbers are kept as 10 digits; others as + and the digits.
+    function cleanMobile(value) {
+      const text = String(value || "").trim();
+      if (!/^\+?[\d\s().-]+$/.test(text)) return "";
+      const digits = text.replace(/\D/g, "");
+      const local = digits.replace(/^(?:0091|91|0)(?=\d{10}$)/, "");
+      if (/^[6-9]\d{9}$/.test(local)) return local;
+      return text.startsWith("+") && !digits.startsWith("91") && digits.length >= 8 && digits.length <= 15 ? `+${digits}` : "";
+    }
+
+    function draftContact(prn) {
+      if (!prn || contactDraft.prn !== prn || !(contactDraft.email || contactDraft.mobile)) return null;
+      return { email: contactDraft.email, mobile: contactDraft.mobile };
+    }
+
+    // Sends a typed email / mobile number of a student whose results are already saved.
+    // (For a new student they go together with the first save.)
+    async function sendContact() {
+      const { prn } = currentShareDetails();
+      const draft = draftContact(prn);
+      if (!draft || cloud.prn !== prn || !cloud.known || !cloud.version) return;
+      let result;
+      try {
+        result = await cloudRequest(null, { action: "contact", prn, ...draft });
+      } catch { return; }                 // kept on this device; sent with the next save
+      if (!result.ok) return;
+      contactSent(draft, result.contact);
+      showSnackbar("Your contact details are saved to the college.", false, 4000);
+    }
+
+    function contactSent(draft, masked) {
+      if (masked) cloud.contact = masked;
+      if (contactDraft.email === draft.email && contactDraft.mobile === draft.mobile) contactDraft = { prn: "", email: "", mobile: "" };
+      scheduleAutosave();
+    }
+
+    function refreshPopupContact() {
+      const saved = normalizePrn(document.getElementById("popup-prn").value) === cloud.prn ? (cloud.contact || {}) : {};
+      ["email", "mobile"].forEach(field => {
+        const hint = document.getElementById(`popup-${field}-hint`);
+        hint.hidden = !saved[field];
+        hint.textContent = saved[field] ? `Saved: ${saved[field]}. Leave empty to keep it.` : "";
+      });
+    }
+
+    // ---- Verified by the college --------------------------------------------------------------
+    // The college can verify a student's name, a semester's marksheet examination, and every
+    // subject. Whatever is verified is locked on this page, and the college's server refuses any
+    // save that changes it. cloud.verified = { key: saved values }, with these keys:
+    //   "name"                    the student's name
+    //   "direct"                  direct second year (locked with the first wholly verified semester)
+    //   "<scheme>:<sem>:exam"     examination on that semester's marksheet
+    //   "<scheme>:<sem>:b<index>" a syllabus subject
+    //   "<scheme>:<sem>:a:<CODE>" an added subject (codes stay the same across saves; ids do not)
+    //   "<scheme>:<sem>:all"      the whole semester is verified: no subject can be added
+    function verifyLiveKey(schemeKey, semesterId, rowKey) {
+      return `${schemeKey}:${semesterId}:${rowKey}`;
+    }
+
+    function verifyStableKey(schemeKey, semesterId, row) {
+      return row.kind === "added"
+        ? `${schemeKey}:${semesterId}:a:${cleanText(row.code).toUpperCase()}`
+        : `${schemeKey}:${semesterId}:${row.key}`;
+    }
+
+    function parseVerifyKey(key) {
+      if (key === "name" || key === "direct") return { kind: key };
+      const m = /^([^:]+):(\d+):(?:b(\d+)|a:(.+)|(exam|all))$/.exec(String(key || ""));
+      if (!m || !CURRICULA[m[1]]) return null;
+      const semester = getSemester(m[1], Number(m[2]));
+      if (!semester) return null;
+      const base = { schemeKey: m[1], semester };
+      if (m[5]) return { ...base, kind: m[5] };
+      if (m[3] !== undefined) {
+        return Number(m[3]) < semester.subjects.length ? { ...base, kind: "base", index: Number(m[3]) } : null;
+      }
+      return { ...base, kind: "added", code: m[4] };
+    }
+
+    function cleanVerifiedMap(map) {
+      const out = {};
+      if (!map || typeof map !== "object") return out;
+      Object.entries(map).forEach(([key, snap]) => {
+        if (parseVerifyKey(key) && snap && typeof snap === "object") out[key] = snap;
+      });
+      return out;
+    }
+
+    function verifiedForPage() {
+      if (!cloud) return {};
+      const { prn } = currentShareDetails();
+      return prn && cloud.prn === prn ? (cloud.verified || {}) : {};
+    }
+
+    // Verified items as keys of what is on the page now ("old:1:b3", "old:1:a12", "old:1:exam", "name").
+    function verifiedLiveKeys() {
+      const out = new Set();
+      Object.keys(verifiedForPage()).forEach(key => {
+        const p = parseVerifyKey(key);
+        if (!p || p.kind === "all" || p.kind === "direct") return;
+        if (p.kind !== "added") { out.add(key); return; }
+        const entry = addedSubjects(p.schemeKey, p.semester.id)
+          .find(item => cleanText(item.code).toUpperCase() === p.code);
+        if (entry) out.add(verifyLiveKey(p.schemeKey, p.semester.id, `a${entry.id}`));
+      });
+      return out;
+    }
+
+    function semesterHasVerified(schemeKey, semesterId) {
+      const prefix = `${schemeKey}:${semesterId}:`;
+      return Object.keys(verifiedForPage()).some(key => key.startsWith(prefix));
+    }
+
+    function verifiedName() { const item = verifiedForPage().name; return item ? cleanText(item.name) : ""; }
+    function examIsVerified(schemeKey, semesterId) { return Boolean(verifiedForPage()[`${schemeKey}:${semesterId}:exam`]); }
+    function semesterIsVerified(schemeKey, semesterId) { return Boolean(verifiedForPage()[`${schemeKey}:${semesterId}:all`]); }
+
+    // Puts the college's verified values back on the page (after a load, before a save).
+    // Returns true when something on the page was different.
+    function applyVerifiedOverlay() {
+      const map = verifiedForPage();
+      if (!Object.keys(map).length) return false;
+      const before = signatureFor(state, currentShareDetails());
+      const text = value => cleanText(value);
+      Object.entries(map).forEach(([key, snap]) => {
+        const p = parseVerifyKey(key);
+        if (!p) return;
+        if (p.kind === "name") {
+          if (text(snap.name)) document.getElementById("report-student-name").value = text(snap.name);
+          return;
+        }
+        if (p.kind === "direct") {
+          state.direct[state.activeScheme] = true;
+          if (state.activeSemester[state.activeScheme] < 3) state.activeSemester[state.activeScheme] = 3;
+          return;
+        }
+        const { schemeKey, semester } = p;
+        const credits = Number(snap.credits);
+        if (p.kind === "exam") {
+          if (text(snap.exam)) state.exams[schemeKey][semester.id] = text(snap.exam);
+        } else if (p.kind === "base") {
+          const subject = semester.subjects[p.index];
+          const removed = state.removed[schemeKey] || (state.removed[schemeKey] = {});
+          const k = keyFor(semester.id, p.index);
+          if (subject.elective && Number.isInteger(snap.opt) && snap.opt >= 0) {
+            state.selections[schemeKey][k] = clampElectiveIndex(subject, snap.opt);
+          }
+          if (snap.removed) { removed[k] = true; return; }
+          delete removed[k];
+          setSubjectEdit(schemeKey, semester, p.index, "code", text(snap.code));
+          setSubjectEdit(schemeKey, semester, p.index, "name", text(snap.name));
+          if (Number.isFinite(credits)) setSubjectEdit(schemeKey, semester, p.index, "credits", credits);
+          const grade = normalizeGrade(snap.grade);
+          // An audit subject's usual grade is not stored (it shows by itself).
+          setStoredGrade(schemeKey, semester.id, p.index, subject.audit && grade === defaultAuditGrade(subject) ? "" : grade);
+          setSubjectExam(schemeKey, semester.id, `b${p.index}`, text(snap.exam));
+        } else if (p.kind === "added") {
+          const all = state.added[schemeKey] || (state.added[schemeKey] = {});
+          const list = all[semester.id] || (all[semester.id] = []);
+          let entry = list.find(item => cleanText(item.code).toUpperCase() === p.code);
+          if (!entry) {
+            entry = { id: nextAddedId(schemeKey), code: "", name: "", credits: null, grade: "" };
+            list.push(entry);
+          }
+          Object.assign(entry, {
+            code: text(snap.code) || p.code, name: text(snap.name),
+            credits: Number.isFinite(credits) ? credits : null, grade: normalizeGrade(snap.grade), exam: text(snap.exam)
+          });
+        }
+      });
+      // A wholly verified semester holds exactly the verified subjects.
+      Object.keys(map).forEach(key => {
+        const p = parseVerifyKey(key);
+        if (!p || p.kind !== "all") return;
+        const all = state.added[p.schemeKey] || {};
+        const seen = new Set();
+        const kept = (all[p.semester.id] || []).filter(entry => {
+          const code = cleanText(entry.code).toUpperCase();
+          if (seen.has(code) || !map[`${p.schemeKey}:${p.semester.id}:a:${code}`]) return false;
+          seen.add(code);
+          return true;
+        });
+        if (kept.length) all[p.semester.id] = kept; else delete all[p.semester.id];
+      });
+      return before !== signatureFor(state, currentShareDetails());
+    }
+
+    const VERIFIED_TICK = '<svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    function verifiedBadge(text = "Verified") {
+      const badge = document.createElement("div");
+      badge.className = "verified-badge";
+      badge.innerHTML = VERIFIED_TICK + text;
+      badge.title = "Checked by the college. It can't be changed.";
+      return badge;
+    }
+
+    // A tick on the tab of every wholly verified semester.
+    function markSemesterTabs(isDone) {
+      document.querySelectorAll(".semester-tab").forEach(tab => {
+        const id = Number(tab.dataset.semester);
+        const done = isDone(state.activeScheme, id);
+        tab.classList.toggle("is-verified", done);
+        if (done) tab.setAttribute("aria-label", `Sem ${id}, verified`); else tab.removeAttribute("aria-label");
+      });
+    }
+
+    // Locks what the college has verified in the semester on screen.
+    function applyVerifyUi() {
+      const view = document.getElementById("semester-view");
+      if (!view) return;
+      const schemeKey = state.activeScheme;
+      const semester = getSemester();
+
+      markSemesterTabs(semesterIsVerified);
+      const locked = verifiedLiveKeys();
+      const lock = root => root.querySelectorAll("input, textarea, button").forEach(el => {
+        el.disabled = true;
+        if (el.matches(".edit-field")) el.setAttribute("readonly", "");
+      });
+      let count = 0;
+      view.querySelectorAll("tbody tr[data-row]").forEach(tr => {
+        if (!locked.has(verifyLiveKey(schemeKey, semester.id, tr.dataset.row))) return;
+        count++;
+        tr.classList.add("row-verified");
+        lock(tr);
+        tr.querySelectorAll(".row-action").forEach(el => el.remove());
+        (tr.querySelector(".grade-cell") || tr.lastElementChild).appendChild(verifiedBadge());
+      });
+      const examDone = examIsVerified(schemeKey, semester.id);
+      const examBlock = view.querySelector(".sem-exam-block");
+      if (examDone && examBlock) {
+        examBlock.classList.add("is-verified");
+        lock(examBlock);
+        examBlock.querySelectorAll(".final-exam-auto, .exam-edit-note").forEach(el => el.remove());
+        examBlock.querySelector(".final-exam-title").appendChild(verifiedBadge());
+      }
+      const whole = semesterIsVerified(schemeKey, semester.id);
+      if (whole) {
+        view.querySelector(".add-subject-bar").hidden = true;
+        const hint = view.querySelector(".edit-hint");
+        if (hint) hint.hidden = true;
+      }
+      const head = view.querySelector(".semester-head > div:first-child");
+      if (head && (whole || count || examDone)) {
+        const note = document.createElement("div");
+        note.className = "verify-note";
+        note.textContent = whole
+          ? "The college has verified this semester. It can't be changed."
+          : "The items marked “Verified” were checked by the college and can't be changed.";
+        head.appendChild(note);
+      }
+    }
+
+    // The name box in the details popup: locked while the PRN in the popup has a verified name.
+    function refreshPopupNameLock() {
+      const nameInput = document.getElementById("popup-student-name");
+      const hint = document.getElementById("popup-name-hint");
+      const fixed = normalizePrn(document.getElementById("popup-prn").value) === cloud.prn ? verifiedName() : "";
+
+      if (fixed) {
+        nameInput.value = fixed;
+        nameInput.disabled = true;
+        hint.textContent = "Your name is verified by the college and can't be changed.";
+        hint.hidden = false;
+      } else if (nameInput.disabled) {
+        nameInput.disabled = false;
+        nameInput.value = "";          // another PRN: another student
+        hint.textContent = POPUP_NAME_HINT;
+      }
+    }
+    const POPUP_NAME_HINT = "Saved before? Just enter your PRN: your name fills in from your saved results.";
 
     function cloudErrorMessage(error) {
       return {
@@ -9193,23 +9930,42 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const decoded = decodeShareState(data);
       if (!decoded || !applyShareState(decoded)) return false;
       examUi.clear();
-      render();
       const details = decoded.details || {};
       applyShareDetails({ ...details, prn, name: cleanText(name) || details.name || "" });
+      if (cloud.prn === prn) {
+        applyVerifiedOverlay();
+
+      }
+      render();
       clearShareParamFromUrl();
       return true;
     }
 
     // Asks the server about the PRN on the page. If it has saved results that differ from the
-    // page: locked -> loaded; nothing entered yet -> loaded; otherwise the student chooses.
+    // page: nothing entered yet -> loaded; otherwise the student chooses.
     // Returns "skip" | "offline" | "error" | "stale" | "none" | "same" | "keep" | "loaded".
+    // After the check, subjects verified by the college get their values back and are locked.
     async function cloudCheckPrn() {
+      const outcome = await cloudCheckPrnInner();
+      if (["skip", "offline", "error", "stale", "changeprn"].includes(outcome)) return outcome;
+      sendContact();
+      const changed = applyVerifiedOverlay();
+
+      if (changed || Object.keys(verifiedForPage()).length) {
+        render();
+        updateReportActionState();
+      }
+      return outcome;
+    }
+
+    async function cloudCheckPrnInner() {
       const { prn } = currentShareDetails();
       if (!cloudConfigured() || !prn) { updateCloudBar(); return "skip"; }
       const previous = cloud.prn === prn ? { version: cloud.version } : null;
       if (cloud.prn !== prn) {
-        Object.assign(cloud, { prn, known: false, version: 0, versions: 0, savedAt: "", locked: false, savedSig: null, viewing: 0,
-          savedName: "", nameOk: "" });
+        Object.assign(cloud, { prn, known: false, version: 0, versions: 0, savedAt: "", savedSig: null, viewing: 0,
+          savedName: "", nameOk: "", verified: {}, contact: {} });
+
       }
       const seq = ++cloudCheckSeq;
       cloud.busy = "loading";
@@ -9227,20 +9983,29 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
       const viewing = cloud.viewing;
       Object.assign(cloud, {
-        known: true, locked: Boolean(result.locked), offline: false,
+        known: true, offline: false,
         version: result.found ? result.version : 0, versions: result.found ? result.versions : 0,
         savedAt: result.found ? result.savedAt : "", savedSig: null, viewing: 0,
         savedName: result.found ? cleanText(result.name) : ""
       });
+      // Subjects verified by the college (put back on the page by cloudCheckPrn, below).
+      cloud.verified = cleanVerifiedMap(result.verified);
+      cloud.contact = result.contact || {};
+      // A page that already holds results gets the college's verified values now, so a page
+      // that differs only in those is seen as the same as the saved version (an empty page
+      // simply loads the saved results).
+      if (hasResultInput()) applyVerifiedOverlay();
+
       if (!result.found) { updateCloudBar(); scheduleAutosave(); return "none"; }
 
-      const savedSig = signatureForData(result.data, result.name, prn);
+      const dataSig = signatureForData(result.data, result.name, prn);
+      const savedSig = dataSig === null ? null : dataSig;
       cloud.savedSig = savedSig;
       if (savedSig !== null && savedSig === cloudSignature()) { updateCloudBar(); scheduleAutosave(); return "same"; }
 
       // The page holds unsaved changes made on top of this same version (e.g. after a refresh)
       // or an older version opened from History: keep them quietly.
-      if (!cloud.locked && previous && previous.version === result.version && hasResultInput()) {
+      if (previous && previous.version === result.version && hasResultInput()) {
         cloud.viewing = viewing && viewing !== result.version ? viewing : 0;
         updateCloudBar();
         return "keep";
@@ -9248,24 +10013,20 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
       // The PRN is saved under a different name (e.g. a new student typed someone else's PRN,
       // or a spelling differs): ask before loading anything.
+      // A verified name is used as it is, without asking.
+      if (verifiedName()) document.getElementById("report-student-name").value = verifiedName();
       const typedName = currentShareDetails().name;
       let loadName = result.name;
       let nameChecked = false;
       if (result.name && typedName && !sameName(result.name, typedName)) {
         updateCloudBar();
         const choice = await cloudAsk({
-          title: "This PRN is saved under another name",
-          text: `PRN ${prn} is already saved to the college under the name "${cleanText(result.name)}". ` +
-            `You entered "${typedName}". Check the PRN: if it is wrong, change it. ` +
-            (cloud.locked ? "These results are locked by the college."
-              : "If it is yours, load the saved results and choose which name to keep."),
-          buttons: cloud.locked ? [
-            { label: "Change PRN", value: "change" },
-            { label: "Load saved results", value: "saved", primary: true }
-          ] : [
-            { label: "Change PRN", value: "change" },
-            { label: "Load, keep my name", value: "mine" },
-            { label: "Load, use saved name", value: "saved", primary: true }
+          title: "Which name is correct?",
+          text: `PRN ${prn} was saved before under a different name. Choose the correct one.`,
+          stack: true,
+          buttons: [
+            { caption: "Currently entered", label: typedName, value: "mine" },
+            { caption: "Previously saved", label: cleanText(result.name), value: "saved" }
           ]
         });
         if (currentShareDetails().prn !== prn) return "stale";
@@ -9284,7 +10045,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         nameChecked = true;
       }
 
-      let load = cloud.locked || !hasResultInput() || nameChecked;
+      let load = !hasResultInput() || nameChecked;
       if (!load) {
         updateCloudBar();
         const when = cloudWhen(result.savedAt);
@@ -9311,9 +10072,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       cloud.savedSig = loadName === result.name ? cloudSignature() : savedSig;
       updateCloudBar();
       scheduleAutosave();
-      showSnackbar(cloud.locked
-        ? `Loaded the results of PRN ${prn}. They are locked by the college.`
-        : `Loaded the saved results of PRN ${prn} (version ${result.version}).`, false, 5000);
+      showSnackbar(`Loaded the saved results of PRN ${prn} (version ${result.version}).`, false, 5000);
       return "loaded";
     }
 
@@ -9327,7 +10086,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         showSnackbar("Please wait a moment.", false, 2500);
         return false;
       }
-      const { prn, name } = currentShareDetails();
+      const { prn } = currentShareDetails();
+      let { name } = currentShareDetails();
+
       if (!prn || !name) {
         openStudentPopup("cloudsave");
         return false;
@@ -9345,11 +10106,10 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         const checked = await cloudCheckPrn();
         if (checked === "loaded" || checked === "stale" || checked === "changeprn") return false;
       }
-      if (cloud.locked) {
-        updateCloudBar();
-        showSnackbar("Locked by the college: these results can't be changed.", true, 7000);
-        return false;
-      }
+
+      // Whatever the college has verified keeps the college's values.
+      if (applyVerifiedOverlay()) render();
+      name = currentShareDetails().name;
 
       // Saving under another name than the college has for this PRN: confirm once.
       if (cloud.known && cloud.prn === prn && cloud.savedName && !sameName(cloud.savedName, name) &&
@@ -9399,6 +10159,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         kind: cloud.viewing ? "restore" : kind,
         force
       };
+      const draft = draftContact(prn);
+      if (draft) payload.contact = draft;
+
       cloud.busy = "saving";
       updateCloudBar();
       let result;
@@ -9416,8 +10179,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       cloud.busy = "";
 
       if (result.ok) {
+        if (result.verified) cloud.verified = cleanVerifiedMap(result.verified);
+        // No contact in the answer = the college's script does not store it yet: keep it here.
+        if (draft && result.contact) contactSent(draft, result.contact);
         Object.assign(cloud, {
-          prn, known: true, locked: false, offline: false, viewing: 0, savedSig: sig, savedName: name, nameOk: "",
+          prn, known: true, offline: false, viewing: 0, savedSig: sig, savedName: name, nameOk: "",
           version: result.version, versions: result.versions || cloud.versions, savedAt: result.savedAt || cloud.savedAt
         });
         updateCloudBar();
@@ -9432,10 +10198,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         return true;
       }
 
-      if (result.error === "locked") {
-        Object.assign(cloud, { known: true, locked: true });
-        updateCloudBar();
-        showSnackbar("Locked by the college: these results can't be changed.", true, 7000);
+      if (result.error === "verified") {
+        // Something verified differs from the college's values: put it back.
+        cloud.verified = cleanVerifiedMap(result.verified || cloud.verified);
+        applyVerifiedOverlay();
+        render();
+        updateReportActionState();
+        showSnackbar("Some of this was verified by the college and can't be changed. It has been put back. Check the page and save again.", true, 8000);
         return false;
       }
 
@@ -9490,6 +10259,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         return false;
       }
       const current = v ? result.current : result.version;
+      if (result.verified && cloud.prn === prn) cloud.verified = cleanVerifiedMap(result.verified);
       if (!applyCloudData(result.data, result.name, prn)) {
         updateCloudBar();
         showSnackbar("Could not open that version.", true, 6000);
@@ -9497,7 +10267,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
       const isCurrent = !v || v === current;
       Object.assign(cloud, {
-        prn, known: true, locked: Boolean(result.locked), version: current,
+        prn, known: true, version: current,
         viewing: isCurrent ? 0 : v,
         savedSig: isCurrent ? cloudSignature() : cloud.savedSig,
         savedName: cleanText(result.name) && isCurrent ? cleanText(result.name) : cloud.savedName
@@ -9514,6 +10284,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     function updateCloudBar() {
       const bar = document.getElementById("cloud-bar");
       if (!bar || !cloud) return;
+
       const status = document.getElementById("cloud-status");
       const save = document.getElementById("cloud-save");
       const history = document.getElementById("cloud-history");   // beside the semester title
@@ -9528,7 +10299,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       else if (cloud.busy === "saving") { text = "Saving to the college…"; tone = "busy"; }
       else if (cloud.busy === "loading") { text = "Checking the saved results…"; tone = "busy"; }
       else if (!prn || !name) { text = "Enter your name and PRN to save your results to the college."; }
-      else if (samePrn && cloud.locked) { text = "Locked by the college: these results can't be changed."; tone = "locked"; }
       else if (samePrn && cloud.viewing) {
         text = `Showing version ${cloud.viewing} from History (current: version ${cloud.version}). Save to make it the current version.`;
         tone = "warn";
@@ -9537,6 +10307,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       else if (!dirty) { text = `Saved to the college · version ${cloud.version}${when ? ` · ${when}` : ""}`; tone = "ok"; }
       else if (samePrn && cloud.known && cloud.version) {
         text = `Unsaved changes · last saved: version ${cloud.version}${when ? `, ${when}` : ""}`;
+
         tone = "warn";
       }
       else { text = "Not saved to the college yet."; tone = "warn"; }
@@ -9545,7 +10316,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       bar.dataset.tone = tone;
       const needDetails = !prn || !name;
       const savedAlready = !needDetails && !dirty;
-      save.disabled = !cloudConfigured() || Boolean(cloud.busy) || (samePrn && cloud.locked) || savedAlready;
+      save.disabled = !cloudConfigured() || Boolean(cloud.busy) || savedAlready;
       const label = cloud.busy === "saving" ? "Saving…" : savedAlready ? "Saved" : "Save";
       if (save.textContent !== label) save.textContent = label;
       if (history) history.disabled = !cloudConfigured() || !prn || Boolean(cloud.busy);
@@ -9557,25 +10328,23 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     function refreshSubmitState() {
       const status = document.getElementById("report-submit-status");
       if (status) {
-        const admin = isAdminMode();
-        status.classList.toggle("is-admin", admin);
         status.classList.remove("is-done");
-        status.textContent = admin ? "Admin mode: downloads are not saved to the college." : "";
+        status.textContent = "";
       }
       updateCloudBar();
       scheduleAutosave();
     }
 
     // Before every PDF/JPG download: the results must be saved to the college first.
-    // Returns "admin", "skip" (saving not set up), "saved", "locked-same", or false (stop).
+    // Returns "skip" (saving not set up), "saved", or false (stop).
     async function submitBeforeDownload() {
-      if (isAdminMode()) return "admin";
       const { prn, name } = currentShareDetails();
       if (!prn || !name) {
         openStudentPopup("edit");
         return false;
       }
-      if (invalidGradeInputs().length || incompleteSemesters().length || !hasAnyGradedSemester()) {
+      if (invalidGradeInputs().length || incompleteSemesters().length || !hasAnyGradedSemester() ||
+          missingSubjectExams().length) {
         closeGradeReport();
       }
       if (!gradesReadyToSubmit("Can't download yet. ", "downloading")) return false;
@@ -9591,11 +10360,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
             return false;
           }
           if (checked === "stale") return false;
-        }
-        if (cloud.locked) {
-          if (!cloud.viewing && cloud.savedSig !== null && cloud.savedSig === cloudSignature()) return "locked-same";
-          showSnackbar("Locked by the college: only the results saved at the college can be downloaded. Use History to open them.", true, 9000);
-          return false;
         }
         return (await cloudSave({ kind: "download" })) ? "saved" : false;
       } finally {
@@ -9628,14 +10392,40 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
     }
 
-    function cloudAsk({ title, text, buttons }) {
+    // buttons: [{ label, value, primary?, caption? }]; stack: one full-width button per line,
+    // each with a small caption above its label (e.g. "Currently entered" / the name).
+    // With `field`, a text box is shown and the answer is { value, field: <typed text> }.
+    function cloudAsk({ title, text, buttons, stack = false, field = null }) {
       return new Promise(resolve => {
         const overlay = document.getElementById("cloud-dialog");
         const actions = document.getElementById("cloud-dialog-actions");
         const returnFocus = document.activeElement;
         document.getElementById("cloud-dialog-title").textContent = title;
         document.getElementById("cloud-dialog-text").textContent = text;
+        const fieldWrap = document.getElementById("cloud-dialog-field");
+        fieldWrap.innerHTML = "";
+        fieldWrap.hidden = !field;
+        let fieldInput = null;
+        if (field) {
+          const label = document.createElement("label");
+          label.className = "cloud-dialog-label";
+          label.htmlFor = "cloud-dialog-input";
+          label.textContent = field.label || "";
+          fieldInput = document.createElement("input");
+          fieldInput.id = "cloud-dialog-input";
+          fieldInput.type = field.type || "text";
+          fieldInput.autocomplete = field.autocomplete || "off";
+          fieldInput.spellcheck = false;
+          fieldInput.addEventListener("keydown", event => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            const primary = actions.querySelector(".report-action-primary");
+            if (primary) primary.click();
+          });
+          fieldWrap.append(label, fieldInput);
+        }
         actions.innerHTML = "";
+        actions.classList.toggle("is-stacked", stack);
         let done = false;
         const finish = value => {
           if (done) return;
@@ -9644,7 +10434,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           overlay.onclick = null;
           closeOverlay(overlay);
           if (returnFocus && typeof returnFocus.focus === "function" && returnFocus !== document.body) returnFocus.focus();
-          resolve(value);
+          resolve(field ? { value, field: fieldInput.value } : value);
         };
         const onKey = event => {
           if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(null); }
@@ -9653,14 +10443,26 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           const button = document.createElement("button");
           button.type = "button";
           button.className = spec.primary ? "report-action-primary" : "report-action-secondary";
-          button.textContent = spec.label;
+          if (spec.caption) {
+            const caption = document.createElement("span");
+            caption.className = "choice-caption";
+            caption.textContent = spec.caption;
+            const label = document.createElement("span");
+            label.className = "choice-label";
+            label.textContent = spec.label;
+            button.append(caption, label);
+            button.classList.add("choice-button");
+            button.setAttribute("aria-label", `${spec.caption}: ${spec.label}`);
+          } else {
+            button.textContent = spec.label;
+          }
           button.addEventListener("click", () => finish(spec.value));
           actions.appendChild(button);
         });
         overlay.addEventListener("keydown", onKey);
         overlay.onclick = null; // a question needs an answer: a click on the background does nothing
         openOverlay(overlay);
-        (actions.querySelector(".report-action-primary") || actions.lastElementChild).focus();
+        (fieldInput || actions.querySelector(".report-action-primary") || actions.lastElementChild).focus();
       });
     }
 
@@ -9689,14 +10491,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (overlay.hidden) return;
       if (!result.ok) { intro.textContent = cloudErrorMessage(result.error); return; }
       const versions = (result.versions || []).slice().sort((a, b) => b.v - a.v);
-      if (cloud.prn === prn) Object.assign(cloud, { locked: Boolean(result.locked), version: result.current || cloud.version, known: true });
+      if (cloud.prn === prn) Object.assign(cloud, { version: result.current || cloud.version, known: true });
       updateCloudBar();
       if (!versions.length) {
         intro.textContent = `No results have been saved to the college for PRN ${prn} yet.`;
         return;
       }
       intro.textContent = `${versions.length} version${versions.length === 1 ? "" : "s"} saved for PRN ${prn}.` +
-        (result.locked ? " Locked by the college: versions can be opened but not saved." : " Open any version; saving it makes it the current one. Nothing is deleted.");
+        " Open any version; saving it makes it the current one. Nothing is deleted.";
       const onScreen = cloud.viewing || (cloud.savedSig !== null && cloud.savedSig === cloudSignature() ? result.current : 0);
       list.innerHTML = versions.map(item => {
         const tags = [];
@@ -9705,6 +10507,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         if (item.kind === "restore") tags.push(`<span class="history-tag">Restored from v${escapeHtml(item.basedOn)}</span>`);
         else if (item.basedOn && item.basedOn !== item.v - 1) tags.push(`<span class="history-tag is-branch">Branch from v${escapeHtml(item.basedOn)}</span>`);
         if (item.kind === "download") tags.push('<span class="history-tag">Saved for download</span>');
+        if (item.kind === "staff") tags.push('<span class="history-tag is-staff">Checked by college</span>');
         const meta = [
           cloudWhen(item.savedAt),
           item.basedOn ? `based on v${item.basedOn}` : "first save",
@@ -9792,21 +10595,29 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         });
         if (choice !== "clear") return;
       }
-      cloudCheckSeq++;               // ignore answers still on their way for the previous student
-      Object.assign(state, blankSchemeState());
-      examUi.clear();
-      Object.assign(cloud, { prn: "", known: false, version: 0, versions: 0, savedAt: "", locked: false,
-        savedSig: null, viewing: 0, busy: "", offline: false, savedName: "", nameOk: "" });
-      window.clearTimeout(autosaveTimer);
-      try { window.localStorage.removeItem(AUTOSAVE_KEY); } catch { /* storage blocked */ }
-      clearShareParamFromUrl();
-      setStudentDetails("", "");
+      clearPageForStudent();
       render();
       refreshSubmitState();
       updateCloudBar();
       window.scrollTo({ top: 0, behavior: "smooth" });
       showSnackbar("Cleared. Enter the new student's details.", false, 4000);
       openStudentPopup("start");
+    }
+
+    function clearPageForStudent() {
+      cloudCheckSeq++;               // ignore answers still on their way for the previous student
+      Object.assign(state, blankSchemeState());
+      subjectExamOtherOpen.clear();
+      showMissingSubjectExams = false;
+      examUi.clear();
+      Object.assign(cloud, { prn: "", known: false, version: 0, versions: 0, savedAt: "",
+        savedSig: null, viewing: 0, busy: "", offline: false, savedName: "", nameOk: "", verified: {}, contact: {} });
+      contactDraft = { prn: "", email: "", mobile: "" };
+
+      window.clearTimeout(autosaveTimer);
+      try { window.localStorage.removeItem(AUTOSAVE_KEY); } catch { /* storage blocked */ }
+      clearShareParamFromUrl();
+      setStudentDetails("", "");
     }
 
     // ---- Automatic save on this device ---------------------------------------------------
@@ -9838,7 +10649,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
           version: 1, prn, name, savedAt, data,
           cloud: { prn: cloud.prn, version: cloud.version, versions: cloud.versions, savedAt: cloud.savedAt,
-            savedSig: cloud.savedSig, viewing: cloud.viewing, savedName: cloud.savedName, nameOk: cloud.nameOk }
+            savedSig: cloud.savedSig, viewing: cloud.viewing, savedName: cloud.savedName, nameOk: cloud.nameOk,
+            verified: cloud.verified },
+          contact: contactDraft
         }));
         if (prn && name && hasResultInput()) {
           const students = readSavedStudents();
@@ -9863,14 +10676,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       render();
       const prn = normalizePrn(record.prn || (decoded.details || {}).prn);
       applyShareDetails({ ...(decoded.details || {}), prn, name: cleanText(record.name || (decoded.details || {}).name) });
+      const typed = record.contact || {};
+      if (prn && typed.prn === prn) contactDraft = { prn, email: cleanEmail(typed.email), mobile: cleanMobile(typed.mobile) };
       const saved = record.cloud || {};
       if (prn && saved.prn === prn) {
         Object.assign(cloud, {
           prn, known: false, version: Number(saved.version) || 0, versions: Number(saved.versions) || 0,
           savedAt: saved.savedAt || "", savedSig: typeof saved.savedSig === "string" ? saved.savedSig : null,
           savedName: cleanText(saved.savedName), nameOk: cleanText(saved.nameOk),
-          viewing: Number(saved.viewing) || 0
+          viewing: Number(saved.viewing) || 0, verified: cleanVerifiedMap(saved.verified)
         });
+        applyVerifiedOverlay();
       }
       return true;
     }
@@ -9936,7 +10752,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         openStudentPopup("marksheet");
         return;
       }
-      if (isAdminMode() || downloadWarningSeen(downloadWarningPrn())) {
+      if (downloadWarningSeen(downloadWarningPrn())) {
         openGradeReport();
         return;
       }
@@ -10282,7 +11098,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         intro: "",
         primary: "Continue",
         secondary: "Skip",
-        missing: "Enter your name and PRN, or select Skip."
+        nameOptional: true,          // the saved name is filled in from the PRN
+        missing: "Enter your PRN, or select Skip."
       },
       cloudsave: {
         title: "Save to college",
@@ -10303,7 +11120,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         intro: "",
         primary: "Done",
         secondary: "Cancel",
-        missing: "Enter your name and PRN."
+        nameOptional: true,
+        missing: "Enter your PRN."
       },
     };
 
@@ -10343,17 +11161,30 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const prnInput = document.getElementById("popup-prn");
       nameInput.value = cleanText(document.getElementById("report-student-name").value);
       prnInput.value = cleanText(document.getElementById("report-prn").value);
-      [nameInput, prnInput].forEach(input => {
+      const emailInput = document.getElementById("popup-email");
+      const mobileInput = document.getElementById("popup-mobile");
+      const typed = contactDraft.prn === normalizePrn(prnInput.value) ? contactDraft : {};
+      emailInput.value = typed.email || "";
+      mobileInput.value = typed.mobile || "";
+      [nameInput, prnInput, emailInput, mobileInput].forEach(input => {
         input.classList.remove("is-invalid");
         input.setAttribute("aria-invalid", "false");
       });
+      // Name: optional where the PRN can fill it in; needed to save and to download.
+      const optional = Boolean(config.nameOptional);
+      document.getElementById("popup-name-req").hidden = optional;
+      document.getElementById("popup-name-hint").hidden = !optional || Boolean(nameInput.value);
+      nameInput.required = !optional;
+      prnInput.required = true;
+      refreshPopupNameLock();
+      refreshPopupContact();
 
       overlay.hidden = false;
       overlay.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
       setBackgroundInert(true);
       document.getElementById("report-overlay").inert = true;
-      const empty = [nameInput, prnInput].find(input => !input.value);
+      const empty = (optional ? [prnInput] : [nameInput, prnInput]).find(input => !input.value);
       (empty || document.getElementById("student-popup-primary")).focus();
     }
 
@@ -10385,15 +11216,36 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const prn = normalizePrn(prnInput.value);
       prnInput.value = prn;
 
-      [[nameInput, name], [prnInput, prn]].forEach(([input, value]) => {
-        input.classList.toggle("is-invalid", !value);
-        input.setAttribute("aria-invalid", String(!value));
+      const needName = !config.nameOptional;
+      [[nameInput, name || !needName], [prnInput, prn]].forEach(([input, ok]) => {
+        input.classList.toggle("is-invalid", !ok);
+        input.setAttribute("aria-invalid", String(!ok));
       });
-      if (!name || !prn) {
+      if ((needName && !name) || !prn) {
         document.getElementById("student-popup-error").textContent = config.missing;
-        (!name ? nameInput : prnInput).focus();
+        (needName && !name ? nameInput : prnInput).focus();
         return;
       }
+
+      // Email and mobile number may be left empty, but not half typed.
+      const emailInput = document.getElementById("popup-email");
+      const mobileInput = document.getElementById("popup-mobile");
+      const email = cleanEmail(emailInput.value);
+      const mobile = cleanMobile(mobileInput.value);
+      const badEmail = Boolean(emailInput.value.trim()) && !email;
+      const badMobile = Boolean(mobileInput.value.trim()) && !mobile;
+      [[emailInput, badEmail], [mobileInput, badMobile]].forEach(([input, bad]) => {
+        input.classList.toggle("is-invalid", bad);
+        input.setAttribute("aria-invalid", String(bad));
+      });
+      if (badEmail || badMobile) {
+        document.getElementById("student-popup-error").textContent = badEmail
+          ? "Check the email address, or leave it empty."
+          : "Check the mobile number (10 digits), or leave it empty.";
+        (badEmail ? emailInput : mobileInput).focus();
+        return;
+      }
+      contactDraft = email || mobile ? { prn, email, mobile } : { prn: "", email: "", mobile: "" };
 
       const prnChanged = prn !== cloud.prn || !cloud.known;
       setStudentDetails(name, prn);
@@ -10403,8 +11255,16 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       } else if (mode === "marksheet") {
         // A new PRN is checked with the college first (it may load the saved results).
         (prnChanged ? cloudCheckPrn() : Promise.resolve()).then(() => requestGradeReport());
-      } else if (prnChanged) {
-        cloudCheckPrn();
+      } else if (prnChanged || !name) {
+        cloudCheckPrn().then(result => {
+          // Only a PRN was entered and nothing is saved for it yet: the name is still needed later.
+          if (result === "none" && !currentShareDetails().name) {
+            showSnackbar("Nothing is saved for this PRN yet. Your name will be needed to save or download.", false, 6500);
+          }
+        });
+      } else {
+        sendContact();
+        scheduleAutosave();
       }
     }
 
@@ -10416,6 +11276,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         input.value = clean;
         try { input.setSelectionRange(caret, caret); } catch { /* not focusable */ }
       }
+      refreshPopupNameLock();
+      refreshPopupContact();
     });
 
     ["popup-student-name", "popup-prn"].forEach(id => {
@@ -10425,9 +11287,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           input.classList.remove("is-invalid");
           input.setAttribute("aria-invalid", "false");
         }
-        const bothFilled = ["popup-student-name", "popup-prn"]
-          .every(other => cleanText(document.getElementById(other).value));
-        if (bothFilled) document.getElementById("student-popup-error").textContent = "";
+        const config = STUDENT_POPUP_MODES[studentPopupMode] || {};
+        const needed = config.nameOptional ? ["popup-prn"] : ["popup-student-name", "popup-prn"];
+        if (needed.every(other => cleanText(document.getElementById(other).value))) {
+          document.getElementById("student-popup-error").textContent = "";
+        }
       });
       input.addEventListener("keydown", event => {
         if (event.key === "Enter") {
@@ -10436,6 +11300,18 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         }
       });
     });
+    ["popup-email", "popup-mobile"].forEach(id => {
+      const input = document.getElementById(id);
+      input.addEventListener("input", () => {
+        input.classList.remove("is-invalid");
+        input.setAttribute("aria-invalid", "false");
+        document.getElementById("student-popup-error").textContent = "";
+      });
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); confirmStudentPopup(); }
+      });
+    });
+    document.getElementById("direct-check").addEventListener("change", event => changeDirect(event.target.checked));
     document.getElementById("student-popup-primary").addEventListener("click", confirmStudentPopup);
     document.getElementById("student-chip").addEventListener("click", () => openStudentPopup("edit"));
     document.getElementById("student-popup-secondary").addEventListener("click", () => closeStudentPopup());
@@ -10541,8 +11417,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       document.fonts.ready.then(() => positionSchemeIndicator({ instant: true }));
     }
 
-    // Admin mode setup (also preloads PDF resources for admins).
-    applyAdminMode();
+    updateReportActionState();
+
   </script>
 <script>
 // ===== Grade Portal (isolated in a shadow root so it cannot clash with the calculator) =====
@@ -10620,8 +11496,6 @@ else{cls='no';ic='✕';title=`NOT ELIGIBLE for ${cfg.label}`;detail=`${earned} o
 box.className='elig '+cls;box.innerHTML=`<span class="elig-ic" aria-hidden="true">${ic}</span><div><div class="elig-t">${safe(title)}</div><div class="elig-d">${safe(detail)}</div></div>`;box.hidden=false}
 function displayResult(){const u=student();$('result').hidden=!u;if(!u)return;
 $('student-name').textContent=u.n;$('student-prn').textContent=STATE.prn;$('student-roll').textContent=u.r||'';$('student-roll-wrap').hidden=!u.r;$('dsy-badge').hidden=!u.d;$('scheme-badge').textContent=[schemeLabel(u),batchLabel(u)].filter(Boolean).join(' · ');renderEligibility(u);
-
-
 
 if(u.nd){$('semester-tabs').innerHTML='';
 $('semester-panel').innerHTML=`<div class="empty" style="border:0;border-radius:0"><strong>No data available</strong><p>No examination results have been received for this student yet.</p></div>`;return;}
@@ -10901,9 +11775,10 @@ function paintGradeReport(ctx,pageWidth,pageHeight,model){
  ctx.fillText('(Affiliated to Dr. Babasaheb Ambedkar Technological University, Lonere)',384,182,628);ctx.textAlign='left';
  center('PROVISIONAL SEMESTER GRADE SHEET',384,222,17,true);
  const x=80;let y=262;for(const [label,value] of model.info){font(15);ctx.fillText(label.toUpperCase(),x,y);font(15,true);ctx.fillText(':',232,y);const lines=safeWrap(ctx,String(value),440);lines.forEach((v,i)=>ctx.fillText(v,243,y+i*17));y+=Math.max(28,lines.length*17+9)}
- const w=[132,348,66,62],n=model.noBlankRows?Math.max(1,model.subjects.length):Math.max(9,model.subjects.length),top=Math.max(y+6,464);
+ const w=[132,348,66,62],// exactly one row per subject, never an empty one
+  subjects=model.subjects.filter(r=>r&&(r.code||r.name)),n=subjects.length,top=Math.max(y+6,464);
  font(14);
- const linesByRow=Array.from({length:n},(_,i)=>safeWrap(ctx,(model.subjects[i]?.name||'').toUpperCase(),w[1]-14));
+ const linesByRow=Array.from({length:n},(_,i)=>safeWrap(ctx,(subjects[i].name||'').toUpperCase(),w[1]-14));
  const leading=16,extra=linesByRow.reduce((sum,lines)=>sum+(lines.length-1)*leading,0);
  const rh=Math.min(30,(755-top-30-extra)/n);
  if(rh<17)throw Error(REPORT_TOO_TALL);
@@ -10911,7 +11786,7 @@ function paintGradeReport(ctx,pageWidth,pageHeight,model){
  ctx.beginPath();ctx.strokeStyle='#333333';ctx.lineWidth=.75*pt;let xx=x;['SUBJECT CODE','SUBJECT NAME','CREDIT','GRADE'].forEach((v,i)=>{cell(v,xx,top,w[i],29,true,14,false);xx+=w[i]});
  y=top+29;
  for(let i=0;i<n;i++){
-   const r=model.subjects[i],lines=linesByRow[i],height=rh+leading*(lines.length-1);
+   const r=subjects[i],lines=linesByRow[i],height=rh+leading*(lines.length-1);
    cell(r?.code||'',x,y,w[0],height,false,14,true);
    ctx.rect(x+w[0],y,w[1],height);
    font(14);ctx.textAlign='left';
@@ -11028,11 +11903,6 @@ jpegs.forEach((img,i)=>{const p=3+3*i,im=p+1,co=p+2;object(p,`<< /Type /Page /Pa
 const xref=cursor;txt(`xref\n0 ${last+1}\n0000000000 65535 f \n`);for(let i=1;i<=last;i++)txt(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);txt(`trailer\n<< /Size ${last+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);return new Blob(chunks,{type:'application/pdf'});}
 let busy=false;async function downloadSemester(sem,type){if(busy||!student())return;if(type==='pdf'&&!(await window.confirmPdfDownload({semester:sem,fromSemester:startSem(student())})))return;if(busy||!student())return;busy=true;toast('Preparing provisional marksheet…');try{await ensureReportWebFonts();const image=await jpegSheet(sem);const blob=type==='pdf'?pdfOfJpegs([image]):new Blob([image.bytes],{type:'image/jpeg'});saveBlob(blob,filename(sem,type));toast(`Semester ${sem} ${type.toUpperCase()} downloaded.`)}catch(e){console.error(e);toast('Export failed: '+(e.message||e))}finally{busy=false}}
 $('report-pdf').addEventListener('click',()=>downloadSemester(STATE.reportSem,'pdf'));
-
-
-
-
-
 
 window.GradePortal={root:PROOT,rowsFor:sid=>rowsFor(sid),drawSheet:(sid,s)=>drawSheet(sid,s),semesterExamination:sid=>semesterExamination(sid),liveRecord:sid=>liveRecord(sid),storedRecord:sid=>recordsStatus(sid),setStudent:prn=>{STATE.prn=prn}};
 })();
