@@ -368,6 +368,14 @@
     .final-exam-title .verified-badge { margin: 0 0 0 8px; vertical-align: middle; }
     .verify-note { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #166534; }
     .add-subject-bar[hidden] { display: none; }
+    .prn-loading { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; padding: 20px; background: rgba(16, 24, 40, .55); }
+    .prn-loading[hidden], .prn-loading [hidden] { display: none; }
+    .prn-loading-box { display: grid; justify-items: center; gap: 10px; width: min(300px, 100%); padding: 26px 22px; border-radius: 16px;
+      background: #fff; color: #101828; text-align: center; box-shadow: 0 20px 50px rgba(16, 24, 40, .3); outline: none; }
+    .prn-loading-box strong { font-size: 17px; }
+    .prn-loading-box p { margin: 0; font-size: 14px; line-height: 1.45; color: #475467; overflow-wrap: anywhere; }
+    .prn-spinner { width: 42px; height: 42px; border: 4px solid #e4e7ec; border-top-color: #1d4ed8; border-radius: 50%; animation: spin .8s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .prn-spinner { animation-duration: 2.4s; } }
     .direct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 14px; }
     .direct-label { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; font-weight: 700; cursor: pointer; }
     .direct-label input { width: 20px; height: 20px; margin: 0; accent-color: #1d4ed8; cursor: pointer; }
@@ -3478,6 +3486,17 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       <div class="store-footer">
         <button class="report-action-secondary" id="history-cancel" type="button">Close</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Shown while the results of the entered PRN are being fetched -->
+  <div class="prn-loading" id="prn-loading" hidden>
+    <div class="prn-loading-box" id="prn-loading-box" role="dialog" aria-modal="true" aria-labelledby="prn-loading-title"
+         aria-describedby="prn-loading-text" tabindex="-1">
+      <span class="prn-spinner" aria-hidden="true"></span>
+      <strong id="prn-loading-title">Loading details…</strong>
+      <p id="prn-loading-text"></p>
+      <button type="button" class="reset-btn" id="prn-loading-skip" hidden>Continue without waiting</button>
     </div>
   </div>
 
@@ -9951,9 +9970,35 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // Asks the server about the PRN on the page. If it has saved results that differ from the
     // page: nothing entered yet -> loaded; otherwise the student chooses.
     // Returns "skip" | "offline" | "error" | "stale" | "none" | "same" | "keep" | "loaded".
+    // The spinner while the results of an entered PRN are fetched. If the college's server is slow,
+    // a button lets the person go on; the results still load when they arrive.
+    let prnLoadingTimer = 0;
+    let prnLoadingSince = 0;
+    function showPrnLoading(prn) {
+      const overlay = document.getElementById("prn-loading");
+      document.getElementById("prn-loading-text").textContent = `Getting the saved results of PRN ${prn}`;
+      document.getElementById("prn-loading-skip").hidden = true;
+      overlay.hidden = false;
+      prnLoadingSince = Date.now();
+      document.getElementById("prn-loading-box").focus({ preventScroll: true });
+      window.clearTimeout(prnLoadingTimer);
+      prnLoadingTimer = window.setTimeout(() => {
+        const skip = document.getElementById("prn-loading-skip");
+        document.getElementById("prn-loading-text").textContent = "This is taking longer than usual.";
+
+        skip.hidden = false;
+        skip.focus({ preventScroll: true });
+      }, 8000);
+    }
+
+    function hidePrnLoading() {
+      window.clearTimeout(prnLoadingTimer);
+      document.getElementById("prn-loading").hidden = true;
+    }
+
     // After the check, subjects verified by the college get their values back and are locked.
-    async function cloudCheckPrn() {
-      const outcome = await cloudCheckPrnInner();
+    async function cloudCheckPrn({ spinner = false } = {}) {
+      const outcome = await cloudCheckPrnInner(spinner);
       if (["skip", "offline", "error", "stale", "changeprn"].includes(outcome)) return outcome;
       sendContact();
       const changed = applyVerifiedOverlay();
@@ -9965,7 +10010,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       return outcome;
     }
 
-    async function cloudCheckPrnInner() {
+    async function cloudCheckPrnInner(spinner) {
       const { prn } = currentShareDetails();
       if (!cloudConfigured() || !prn) { updateCloudBar(); return "skip"; }
       const previous = cloud.prn === prn ? { version: cloud.version } : null;
@@ -9978,11 +10023,22 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       cloud.busy = "loading";
       updateCloudBar();
       let result;
+      if (spinner) showPrnLoading(prn);
       try {
         result = await cloudRequest({ action: "load", prn });
       } catch {
         if (seq === cloudCheckSeq) { cloud.busy = ""; updateCloudBar(); }
+        if (spinner && seq === cloudCheckSeq) {
+          showSnackbar("Could not reach the college server. You can go on; saved results are checked again when you save.", true, 7000);
+        }
         return "offline";
+      } finally {
+        if (spinner && seq === cloudCheckSeq) {
+          // Not just a flash when the answer comes at once.
+          const left = 450 - (Date.now() - prnLoadingSince);
+          if (left > 0) await new Promise(resolve => setTimeout(resolve, left));
+          if (seq === cloudCheckSeq) hidePrnLoading();
+        }
       }
       if (seq !== cloudCheckSeq || currentShareDetails().prn !== prn) return "stale";
       cloud.busy = "";
@@ -11261,9 +11317,9 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         cloudSave({ kind: "save" });
       } else if (mode === "marksheet") {
         // A new PRN is checked with the college first (it may load the saved results).
-        (prnChanged ? cloudCheckPrn() : Promise.resolve()).then(() => requestGradeReport());
+        (prnChanged ? cloudCheckPrn({ spinner: true }) : Promise.resolve()).then(() => requestGradeReport());
       } else if (prnChanged || !name) {
-        cloudCheckPrn().then(result => {
+        cloudCheckPrn({ spinner: true }).then(result => {
           // Only a PRN was entered and nothing is saved for it yet: the name is still needed later.
           if (result === "none" && !currentShareDetails().name) {
             showSnackbar("Nothing is saved for this PRN yet. Your name will be needed to save or download.", false, 6500);
@@ -11320,6 +11376,16 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     });
     document.getElementById("direct-check").addEventListener("change", event => changeDirect(event.target.checked));
     document.getElementById("student-popup-primary").addEventListener("click", confirmStudentPopup);
+    document.getElementById("prn-loading-skip").addEventListener("click", hidePrnLoading);
+    // Keys must not reach the page behind the spinner.
+    document.addEventListener("keydown", event => {
+      if (document.getElementById("prn-loading").hidden) return;
+      const skip = document.getElementById("prn-loading-skip");
+      if (event.target === skip && (event.key === "Enter" || event.key === " ")) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || /^F\d+$/.test(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
     document.getElementById("student-chip").addEventListener("click", () => openStudentPopup("edit"));
     document.getElementById("student-popup-secondary").addEventListener("click", () => closeStudentPopup());
     // The details popup is closed only with its buttons (Skip / Cancel) or Esc, never by a
