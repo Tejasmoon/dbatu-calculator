@@ -22,6 +22,8 @@
     }
 
     * { box-sizing: border-box; }
+    /* No blue flash from the phone's browser when something is tapped. */
+    html, * { -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
@@ -2152,7 +2154,7 @@
 
     /* Details popup: hint under an optional name */
     .details-hint { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
-    .details-hint[hidden], #popup-name-req[hidden] { display: none; }
+    .details-hint[hidden], #student-popup [data-details][hidden] { display: none; }
 
     /* Marksheet dialog: the semester's examination, read-only */
     .sem-card-exam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 10px 0 12px; }
@@ -3036,7 +3038,7 @@
     </div>
   </div>
 <div id="portal-host" class="app-view" data-view="portal"></div>
-<template id="portal-template"><style>
+<template id="portal-template"><style>*{-webkit-tap-highlight-color:transparent}
 :host{display:block;--bg:#f6f7f9;--white:#fff;--txt:#17191c;--muted:#697383;--line:#e4e7ec;--soft:#f8fafc;--navy:#172135;--danger:#ac3029;--good:#16714a;--radius:14px}
 *{box-sizing:border-box}.portal-root{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.44}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:wait;opacity:.6}a{color:#314766;text-decoration:none}a:hover{text-decoration:underline}
 main{width:min(1100px,calc(100% - 36px));margin:36px auto 56px}
@@ -3429,7 +3431,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     </div>
   </div>
 
-  <!-- Name + PRN popup: shown on page load (with Skip), and before Save / Submit to College. -->
+  <!-- PRN popup on page load. Only when nothing is saved for the PRN it asks for the details. -->
   <div class="warn-overlay details-overlay" id="student-popup" aria-hidden="true" hidden>
     <div class="warn-dialog details-dialog" role="dialog" aria-modal="true"
          aria-labelledby="student-popup-title" aria-describedby="student-popup-intro">
@@ -3437,29 +3439,29 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       <p class="warn-intro" id="student-popup-intro"></p>
       <div class="details-fields">
         <label class="report-field">
-          <span>Student's Name <em class="req" id="popup-name-req" aria-hidden="true">*</em></span>
-          <input id="popup-student-name" type="text" autocomplete="name" maxlength="90"
-                 placeholder="Full name as per marksheet" aria-describedby="popup-name-hint">
-          <small class="details-hint" id="popup-name-hint" hidden>Saved before? Just enter your PRN: your name fills in from your saved results.</small>
-        </label>
-        <label class="report-field">
           <span>PRN <em class="req" aria-hidden="true">*</em></span>
-          <input id="popup-prn" type="text" autocomplete="off" maxlength="24" spellcheck="false"
+          <input id="popup-prn" type="text" autocomplete="off" maxlength="24" spellcheck="false" required
                  placeholder="Enter your PRN">
         </label>
-        <label class="report-field">
-          <span>Email (optional)</span>
+        <label class="report-field" data-details>
+          <span>Student's Name <em class="req" aria-hidden="true">*</em></span>
+          <input id="popup-student-name" type="text" autocomplete="name" maxlength="90" required
+                 placeholder="Full name as per marksheet" aria-describedby="popup-name-hint">
+          <small class="details-hint" id="popup-name-hint" hidden></small>
+        </label>
+        <label class="report-field" data-details>
+          <span>Email <em class="req" aria-hidden="true">*</em></span>
           <input id="popup-email" type="email" inputmode="email" autocomplete="email" maxlength="120" spellcheck="false"
                  placeholder="name@example.com" aria-describedby="popup-email-hint popup-contact-note">
           <small class="details-hint" id="popup-email-hint" hidden></small>
         </label>
-        <label class="report-field">
-          <span>Mobile number (optional)</span>
+        <label class="report-field" data-details>
+          <span>Mobile number <em class="req" aria-hidden="true">*</em></span>
           <input id="popup-mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"
                  placeholder="10-digit number" aria-describedby="popup-mobile-hint popup-contact-note">
           <small class="details-hint" id="popup-mobile-hint" hidden></small>
         </label>
-        <p id="popup-contact-note">If the college wants to contact you or send your marksheets, it will use this email and mobile number.</p>
+        <p id="popup-contact-note" data-details>If the college wants to contact you or send your marksheets, it will use this email and mobile number.</p>
       </div>
       <div class="details-error" id="student-popup-error" aria-live="polite"></div>
       <div class="warn-actions">
@@ -7497,12 +7499,12 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Only a PRN entered (nothing saved for it yet): the chip offers to add the name.
       chip.hidden = !name && !prn;
       chip.classList.toggle("is-missing-name", !name && Boolean(prn));
-      const text = name || `PRN ${prn} · Add your name`;
+      const text = name || `PRN ${prn} · Add your details`;
       const label = document.getElementById("student-chip-name");
       if (label.textContent !== text) label.textContent = text;
       chip.classList.toggle("is-verified", Boolean(name) && name === verifiedName());
       chip.setAttribute("aria-label", name ? `Student: ${name}. Change name or PRN`
-        : prn ? `PRN ${prn}. Add your name` : "");
+        : prn ? `PRN ${prn}. Add your details` : "");
     }
 
     function updateReportActionState() {
@@ -8001,6 +8003,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
+  html { -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: #e7e8eb; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
   .wrap { max-width: 900px; margin: 0 auto; padding: 10px; }
   img { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.15);
@@ -9344,7 +9347,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && !document.getElementById("student-popup").hidden) {
-        closeStudentPopup();
+        dismissStudentPopup();
         return;
       }
       if (event.key === "Escape" && !document.getElementById("delete-confirm").hidden) {
@@ -9659,7 +9662,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     }
 
     // ---- Email and mobile number -----------------------------------------------------------------
-    // Optional, asked with the name and PRN. They go only to the college (never into share links).
+    // Asked with the name when a PRN is not saved yet, and needed before saving. They go only to the college (never into share links).
     // Anyone can type a PRN, so the college's server returns what is saved only in masked form.
     var contactDraft = { prn: "", email: "", mobile: "" };   // typed here, not yet at the college
 
@@ -9936,10 +9939,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       } else if (nameInput.disabled) {
         nameInput.disabled = false;
         nameInput.value = "";          // another PRN: another student
-        hint.textContent = POPUP_NAME_HINT;
+        hint.hidden = true;
+      } else {
+        hint.hidden = true;
       }
     }
-    const POPUP_NAME_HINT = "Saved before? Just enter your PRN: your name fills in from your saved results.";
 
     function cloudErrorMessage(error) {
       return {
@@ -10152,7 +10156,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const { prn } = currentShareDetails();
       let { name } = currentShareDetails();
 
-      if (!prn || !name) {
+      if (!prn) {
         openStudentPopup("cloudsave");
         return false;
       }
@@ -10173,6 +10177,14 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       // Whatever the college has verified keeps the college's values.
       if (applyVerifiedOverlay()) render();
       name = currentShareDetails().name;
+      // Name, email and mobile number are all needed before anything is saved.
+      const askDetails = () => {
+        updateCloudBar();
+        if (cloud.known) openStudentPopup("cloudsave");
+        else showSnackbar("Could not reach the college server. Check your internet connection and try again.", true, 7000);
+        return false;
+      };
+      if (!name) return askDetails();
 
       // Saving under another name than the college has for this PRN: confirm once.
       if (cloud.known && cloud.prn === prn && cloud.savedName && !sameName(cloud.savedName, name) &&
@@ -10205,6 +10217,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         }
         return true;
       }
+
+      if (missingDetails().length) return askDetails();
 
       let data;
       try {
@@ -10361,7 +10375,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (!cloudConfigured()) { text = "Saving to the college is not set up yet."; tone = "warn"; }
       else if (cloud.busy === "saving") { text = "Saving to the college…"; tone = "busy"; }
       else if (cloud.busy === "loading") { text = "Checking the saved results…"; tone = "busy"; }
-      else if (!prn || !name) { text = "Enter your name and PRN to save your results to the college."; }
+      else if (!prn || !name) { text = prn ? "Add your details to save your results to the college." : "Enter your PRN to save your results to the college."; }
       else if (samePrn && cloud.viewing) {
         text = `Showing version ${cloud.viewing} from History (current: version ${cloud.version}). Save to make it the current version.`;
         tone = "warn";
@@ -10811,7 +10825,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // Main button: the name/PRN popup (if not entered yet), then the warning
     // (once per PRN), then the dialog.
     function requestGradeReport() {
-      if (missingStudentFields().length) {
+      const newStudent = cloud.known && !cloud.version && missingDetails().length > 0;
+      if (missingStudentFields().length || newStudent) {
         openStudentPopup("marksheet");
         return;
       }
@@ -11150,43 +11165,70 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // =====================================================================
     // NAME + PRN POPUP
     // ---------------------------------------------------------------------
-    // start  : on page load, with Skip (checking grades needs no details)
-    // cloudsave : before saving to the college (Save button)
+    // The popup first asks only for the PRN. If results are already saved for it, they load and
+    // nothing else is asked. If not, it asks for the details below. They can be closed (grades can
+    // be filled in without them), but all of them are needed before anything is saved.
+    // start     : on page load, with Skip
+    // details   : right after a PRN that is not saved yet
+    // cloudsave : before saving to the college; marksheet : before the marksheet window
+    // edit      : from the student's name at the top
     // The values are copied into the Student's Name / PRN fields of the marksheet
     // window, which are what saving, submitting and the downloads use.
     // =====================================================================
     const STUDENT_POPUP_MODES = {
-      start: {
+      start: { title: "Your details", intro: "", primary: "Continue", secondary: "Skip" },
+      details: {
         title: "Your details",
-        intro: "",
+        intro: "Nothing is saved for this PRN yet. If the PRN is correct, fill in your details. You can also close this and fill in your grades first.",
         primary: "Continue",
-        secondary: "Skip",
-        nameOptional: true,          // the saved name is filled in from the PRN
-        missing: "Enter your PRN, or select Skip."
+        secondary: "Close"
       },
       cloudsave: {
-        title: "Save to college",
-        intro: "Your results are saved to the college under your PRN. You can save again any time; every save is kept as a version.",
+        title: "Your details",
+        intro: "These details are needed before your results can be saved.",
         primary: "Save",
-        secondary: "Cancel",
-        missing: "Enter your name and PRN to save."
+        secondary: "Close"
       },
       marksheet: {
-        title: "Provisional marksheet",
-        intro: "Your name and PRN are printed on the marksheet.",
-        primary: "Continue",
-        secondary: "Cancel",
-        missing: "Enter your name and PRN to continue."
-      },
-      edit: {
         title: "Your details",
-        intro: "",
-        primary: "Done",
-        secondary: "Cancel",
-        nameOptional: true,
-        missing: "Enter your PRN."
+        intro: "These details are needed for your marksheet.",
+        primary: "Continue",
+        secondary: "Close"
       },
+      edit: { title: "Your details", intro: "", primary: "Done", secondary: "Cancel" }
     };
+
+    // The details are shown once the college was asked about the PRN in the box.
+    function popupShowsDetails() {
+      const prn = normalizePrn(document.getElementById("popup-prn").value);
+      return Boolean(prn) && cloud.known && cloud.prn === prn;
+    }
+
+    // Details still needed before saving: ["name", "email", "mobile"].
+    function missingDetails() {
+      const { prn, name } = currentShareDetails();
+      const draft = draftContact(prn) || {};
+      const saved = cloud.prn === prn ? (cloud.contact || {}) : {};
+      return [["name", name], ["email", draft.email || saved.email], ["mobile", draft.mobile || saved.mobile]]
+        .filter(([, value]) => !value).map(([field]) => field);
+    }
+
+    // PRN step or details step, for the PRN in the box now.
+    function refreshPopupStep() {
+      const config = STUDENT_POPUP_MODES[studentPopupMode];
+      if (!config) return;
+      const details = popupShowsDetails();
+      document.querySelectorAll("#student-popup [data-details]").forEach(el => { el.hidden = !details; });
+      document.getElementById("student-popup-title").textContent = details ? config.title : "Enter your PRN";
+      const text = details ? config.intro : "If your results are already saved, they will open.";
+      const intro = document.getElementById("student-popup-intro");
+      intro.textContent = text;
+      intro.hidden = !text;
+      const dialog = document.querySelector("#student-popup .details-dialog");
+      if (text) dialog.setAttribute("aria-describedby", "student-popup-intro");
+      else dialog.removeAttribute("aria-describedby");
+      document.getElementById("student-popup-primary").textContent = details ? config.primary : "Continue";
+    }
 
     let studentPopupMode = null;
     let studentPopupReturnFocus = null;
@@ -11207,15 +11249,6 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       if (overlay.hidden) studentPopupReturnFocus = document.activeElement;
       CustomSelect.instances.forEach(select => select.close({ instant: true }));
 
-      document.getElementById("student-popup-title").textContent = config.title;
-      // No description line when the mode has none (the page-load popup).
-      const intro = document.getElementById("student-popup-intro");
-      intro.textContent = config.intro;
-      intro.hidden = !config.intro;
-      const dialog = document.querySelector("#student-popup .details-dialog");
-      if (config.intro) dialog.setAttribute("aria-describedby", "student-popup-intro");
-      else dialog.removeAttribute("aria-describedby");
-      document.getElementById("student-popup-primary").textContent = config.primary;
       document.getElementById("student-popup-secondary").textContent = config.secondary;
       document.getElementById("student-popup-error").textContent = "";
 
@@ -11233,12 +11266,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         input.classList.remove("is-invalid");
         input.setAttribute("aria-invalid", "false");
       });
-      // Name: optional where the PRN can fill it in; needed to save and to download.
-      const optional = Boolean(config.nameOptional);
-      document.getElementById("popup-name-req").hidden = optional;
-      document.getElementById("popup-name-hint").hidden = !optional || Boolean(nameInput.value);
-      nameInput.required = !optional;
-      prnInput.required = true;
+      refreshPopupStep();
       refreshPopupNameLock();
       refreshPopupContact();
 
@@ -11247,8 +11275,24 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       document.body.style.overflow = "hidden";
       setBackgroundInert(true);
       document.getElementById("report-overlay").inert = true;
-      const empty = (optional ? [prnInput] : [nameInput, prnInput]).find(input => !input.value);
+      const saved = cloud.contact || {};
+      const empty = (popupShowsDetails()
+        ? [prnInput, nameInput, saved.email ? null : emailInput, saved.mobile ? null : mobileInput] : [prnInput])
+        .find(input => input && !input.value);
       (empty || document.getElementById("student-popup-primary")).focus();
+    }
+
+    // Close / Skip / Esc. What a new student already typed is kept for the next time it is asked.
+    function dismissStudentPopup() {
+      if (["details", "cloudsave", "marksheet"].includes(studentPopupMode) && popupShowsDetails() && !cloud.version) {
+        const prn = cloud.prn;
+        const email = cleanEmail(document.getElementById("popup-email").value);
+        const mobile = cleanMobile(document.getElementById("popup-mobile").value);
+        contactDraft = email || mobile ? { prn, email, mobile } : { prn: "", email: "", mobile: "" };
+        setStudentDetails(cleanText(document.getElementById("popup-student-name").value), prn);
+        scheduleAutosave();
+      }
+      closeStudentPopup();
     }
 
     function closeStudentPopup({ restoreFocus = true } = {}) {
@@ -11271,63 +11315,84 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
 
     function confirmStudentPopup() {
       const mode = studentPopupMode;
-      const config = STUDENT_POPUP_MODES[mode];
-      if (!config) return;
+      if (!STUDENT_POPUP_MODES[mode]) return;
       const nameInput = document.getElementById("popup-student-name");
       const prnInput = document.getElementById("popup-prn");
-      const name = cleanText(nameInput.value);
+      const emailInput = document.getElementById("popup-email");
+      const mobileInput = document.getElementById("popup-mobile");
+      const errorBox = document.getElementById("student-popup-error");
+      const mark = (input, bad) => {
+        input.classList.toggle("is-invalid", bad);
+        input.setAttribute("aria-invalid", String(bad));
+      };
       const prn = normalizePrn(prnInput.value);
       prnInput.value = prn;
-
-      const needName = !config.nameOptional;
-      [[nameInput, name || !needName], [prnInput, prn]].forEach(([input, ok]) => {
-        input.classList.toggle("is-invalid", !ok);
-        input.setAttribute("aria-invalid", String(!ok));
-      });
-      if ((needName && !name) || !prn) {
-        document.getElementById("student-popup-error").textContent = config.missing;
-        (needName && !name ? nameInput : prnInput).focus();
+      mark(prnInput, !prn);
+      if (!prn) {
+        errorBox.textContent = mode === "start" ? "Enter your PRN, or select Skip." : "Enter your PRN.";
+        prnInput.focus();
         return;
       }
 
-      // Email and mobile number may be left empty, but not half typed.
-      const emailInput = document.getElementById("popup-email");
-      const mobileInput = document.getElementById("popup-mobile");
+      // Step 1: only the PRN. See what the college has for it.
+      if (!popupShowsDetails()) {
+        // A mistyped PRN that is not saved is corrected: what was typed with it stays. After a
+        // saved student, another PRN is another student: their details are not carried over.
+        const other = Boolean(cloud.version) && cloud.prn !== prn;
+        const email = other ? "" : cleanEmail(emailInput.value);
+        const mobile = other ? "" : cleanMobile(mobileInput.value);
+        contactDraft = email || mobile ? { prn, email, mobile } : { prn: "", email: "", mobile: "" };
+        setStudentDetails(other || nameInput.disabled ? "" : cleanText(nameInput.value), prn);
+        closeStudentPopup({ restoreFocus: mode === "edit" });
+        cloudCheckPrn({ spinner: true }).then(outcome => afterPrnCheck(outcome, mode, prn));
+        return;
+      }
+
+      // Step 2: the details, all needed (what is already saved at the college may stay empty).
+      const saved = cloud.contact || {};
+      const name = cleanText(nameInput.value);
       const email = cleanEmail(emailInput.value);
       const mobile = cleanMobile(mobileInput.value);
-      const badEmail = Boolean(emailInput.value.trim()) && !email;
-      const badMobile = Boolean(mobileInput.value.trim()) && !mobile;
-      [[emailInput, badEmail], [mobileInput, badMobile]].forEach(([input, bad]) => {
-        input.classList.toggle("is-invalid", bad);
-        input.setAttribute("aria-invalid", String(bad));
-      });
-      if (badEmail || badMobile) {
-        document.getElementById("student-popup-error").textContent = badEmail
-          ? "Check the email address, or leave it empty."
-          : "Check the mobile number (10 digits), or leave it empty.";
-        (badEmail ? emailInput : mobileInput).focus();
+      const typedEmail = Boolean(emailInput.value.trim());
+      const typedMobile = Boolean(mobileInput.value.trim());
+      const checks = [
+        [nameInput, !name, "Enter your name."],
+        [emailInput, typedEmail ? !email : !saved.email, typedEmail ? "Check the email address." : "Enter your email."],
+        [mobileInput, typedMobile ? !mobile : !saved.mobile, typedMobile ? "Check the mobile number (10 digits)." : "Enter your mobile number."]
+      ];
+      checks.forEach(([input, bad]) => mark(input, bad));
+      const wrong = checks.filter(([, bad]) => bad);
+      if (wrong.length) {
+        errorBox.textContent = wrong.length === 1 ? wrong[0][2] : "Fill in the fields marked in red.";
+        wrong[0][0].focus();
         return;
       }
       contactDraft = email || mobile ? { prn, email, mobile } : { prn: "", email: "", mobile: "" };
-
-      const prnChanged = prn !== cloud.prn || !cloud.known;
       setStudentDetails(name, prn);
-      closeStudentPopup({ restoreFocus: mode !== "start" && mode !== "marksheet" });
+      closeStudentPopup({ restoreFocus: mode === "edit" || mode === "cloudsave" });
       if (mode === "cloudsave") {
         cloudSave({ kind: "save" });
       } else if (mode === "marksheet") {
-        // A new PRN is checked with the college first (it may load the saved results).
-        (prnChanged ? cloudCheckPrn({ spinner: true }) : Promise.resolve()).then(() => requestGradeReport());
-      } else if (prnChanged || !name) {
-        cloudCheckPrn({ spinner: true }).then(result => {
-          // Only a PRN was entered and nothing is saved for it yet: the name is still needed later.
-          if (result === "none" && !currentShareDetails().name) {
-            showSnackbar("Nothing is saved for this PRN yet. Your name will be needed to save or download.", false, 6500);
-          }
-        });
+        requestGradeReport();
       } else {
         sendContact();
         scheduleAutosave();
+        if (!cloud.version) showSnackbar("Details added. Fill in your grades, then press Save.", false, 4500);
+      }
+    }
+
+    // After the PRN step: saved results are on the page and nothing more is asked;
+    // a PRN that is not saved yet is asked for the details.
+    function afterPrnCheck(outcome, mode, prn) {
+      if (currentShareDetails().prn !== prn || ["stale", "changeprn"].includes(outcome)) return;
+      if (!document.getElementById("student-popup").hidden) return;
+      const failed = ["offline", "error", "skip"].includes(outcome);
+      if (outcome === "none" && missingDetails().length) {
+        openStudentPopup(mode === "cloudsave" || mode === "marksheet" ? mode : "details");
+      } else if (mode === "marksheet" && !failed) {
+        requestGradeReport();
+      } else if (mode === "cloudsave" && ["none", "same", "keep"].includes(outcome)) {
+        cloudSave({ kind: "save" });
       }
     }
 
@@ -11339,6 +11404,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         input.value = clean;
         try { input.setSelectionRange(caret, caret); } catch { /* not focusable */ }
       }
+      refreshPopupStep();
       refreshPopupNameLock();
       refreshPopupContact();
     });
@@ -11350,11 +11416,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           input.classList.remove("is-invalid");
           input.setAttribute("aria-invalid", "false");
         }
-        const config = STUDENT_POPUP_MODES[studentPopupMode] || {};
-        const needed = config.nameOptional ? ["popup-prn"] : ["popup-student-name", "popup-prn"];
-        if (needed.every(other => cleanText(document.getElementById(other).value))) {
-          document.getElementById("student-popup-error").textContent = "";
-        }
+        document.getElementById("student-popup-error").textContent = "";
       });
       input.addEventListener("keydown", event => {
         if (event.key === "Enter") {
@@ -11387,7 +11449,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       event.stopPropagation();
     }, true);
     document.getElementById("student-chip").addEventListener("click", () => openStudentPopup("edit"));
-    document.getElementById("student-popup-secondary").addEventListener("click", () => closeStudentPopup());
+    document.getElementById("student-popup-secondary").addEventListener("click", dismissStudentPopup);
     // The details popup is closed only with its buttons (Skip / Cancel) or Esc, never by a
     // click on the background.
 
@@ -11465,7 +11527,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         cloudOnCalculatorOpen();
         if (!calculatorOpened) {
           calculatorOpened = true;
-          if (missingStudentFields().length) openStudentPopup("start");
+          if (!currentShareDetails().prn) openStudentPopup("start");
         }
       } else {
         document.body.classList.remove("direct-second-year"); // the blue theme belongs to the Old Calculator only
