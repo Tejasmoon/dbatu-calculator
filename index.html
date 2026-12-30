@@ -8031,7 +8031,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
         // 300 DPI so the text stays sharp when zoomed in on a phone.
         const mark = previewWatermarkInfo();
         rendered = await withReportSemester(semesterId, async () =>
-          drawWatermarkedPreviewCanvas(getSafeExportModel(), JPG_EXPORT_DPI / SAFE_EXPORT_DPI, mark));
+          drawWatermarkedPreviewCanvas(getSafeExportModel(), LOW_EXPORT_DPI / SAFE_EXPORT_DPI, mark));
       } catch (error) {
         console.error(error);
         if (previewTab && !previewTab.closed) previewTab.close();
@@ -8183,7 +8183,8 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // This renderer draws only text, lines and rectangles, so JPG/PDF export
     // remains origin-clean and does not depend on any external resource.
     const SAFE_EXPORT_DPI = 200;
-    const JPG_EXPORT_DPI = 300; // saved JPG: 2481 × 3509 px (A4 at 300 DPI)
+    const JPG_EXPORT_DPI = 400; // saved PDF and JPG: 3307 × 4678 px (A4 at 400 DPI)
+    const LOW_EXPORT_DPI = 300; // used when a phone has too little memory for that; also the on-screen view
     const REPORT_FONT_STACK = 'Carlito, Calibri, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     // Uniform text-size multiplier for the report (preview, JPG and PDF). 1 = original size.
     const REPORT_TEXT_SCALE = 1.3;
@@ -8536,6 +8537,21 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       }
 
       return canvas;
+    }
+
+    // The marksheet as a JPEG at full quality; smaller if the device has too little memory for it.
+    async function captureGradeReportJpeg(quality, dpi = JPG_EXPORT_DPI) {
+      try {
+        const canvas = await captureGradeReportCanvas(dpi);
+        const { width, height } = canvas;
+        const blob = await withJpegDpi(await canvasToBlob(canvas, "image/jpeg", quality), dpi);
+        canvas.width = canvas.height = 0;      // gives the memory back at once
+        return { blob, width, height };
+      } catch (error) {
+        if (dpi <= LOW_EXPORT_DPI || /too many subjects/i.test(error?.message || "")) throw error;
+        console.warn(error);
+        return captureGradeReportJpeg(quality, LOW_EXPORT_DPI);
+      }
     }
 
     // Writes the DPI into the JPEG's JFIF header (browsers leave it unset),
@@ -9191,8 +9207,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       reportExportBusy = busy;
       updateReportActionState();
 
-      // Progress messages stay until the next update; results fade out on their own.
-      showSnackbar(message, isError, busy ? 0 : (isError ? 6000 : 3500));
+      // Working: the spinner. Finished: a short message.
+      if (busy) return showDownloadSpinner(message);
+      hideDownloadSpinner();
+      showSnackbar(message, isError, isError ? 6000 : 3500);
+      return Promise.resolve();
     }
 
     // Name, PRN and this semester's examination are all needed before
@@ -9218,12 +9237,11 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const submission = await submitBeforeDownload();
       if (!submission) return;
       const note = "";
-      setExportBusy(true, `Rendering Semester ${semesterId} JPG at ${JPG_EXPORT_DPI} DPI…`);
+      await setExportBusy(true, `Creating the Semester ${semesterId} JPG`);
 
       await withReportSemester(semesterId, async () => {
         try {
-          const canvas = await captureGradeReportCanvas(JPG_EXPORT_DPI);
-          const jpgBlob = await withJpegDpi(await canvasToBlob(canvas, "image/jpeg", 0.95), JPG_EXPORT_DPI);
+          const { blob: jpgBlob } = await captureGradeReportJpeg(0.95);
           downloadBlob(jpgBlob, reportFilename("jpg"));
           setExportBusy(false, `${note}Semester ${semesterId} JPG downloaded.`);
         } catch (error) {
@@ -9243,9 +9261,7 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       const submission = await submitBeforeDownload();
       if (!submission) return;
       const note = "";
-      setExportBusy(true, pdfResourcesPromise || typeof window.portalPaintGradeReport === "function"
-        ? `Creating Semester ${semesterId} PDF…`
-        : "Preparing fonts for the PDF (first time only)…");
+      await setExportBusy(true, `Creating the Semester ${semesterId} PDF`);
 
       let fallbackForText = true; // the Grade Portal design is drawn as an image, so go straight to it
       await withReportSemester(semesterId, async () => {
@@ -9265,20 +9281,19 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
           // Fall back to an image PDF: either the text has characters the PDF font lacks
           // (e.g. a name in Marathi), or the PDF library / font could not be downloaded.
           fallbackForText = Boolean(error && error.unsupportedText);
-          setExportBusy(true, fallbackForText
-            ? `Creating Semester ${semesterId} PDF…`
+          await setExportBusy(true, fallbackForText
+            ? `Creating the Semester ${semesterId} PDF`
             : "Could not load the PDF font/library; creating an image-based PDF instead…");
         }
 
         try {
-          const canvas = await captureGradeReportCanvas(JPG_EXPORT_DPI);
-          const jpgBlob = await canvasToBlob(canvas, "image/jpeg", 0.985);
-          const jpegBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+          const jpeg = await captureGradeReportJpeg(0.95);
+          const jpegBytes = new Uint8Array(await jpeg.blob.arrayBuffer());
 
           const pdfBlob = makePdfFromJpegBytes(
             jpegBytes,
-            canvas.width,
-            canvas.height
+            jpeg.width,
+            jpeg.height
           );
 
           downloadBlob(pdfBlob, reportFilename("pdf"));
@@ -9974,12 +9989,51 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
     // Asks the server about the PRN on the page. If it has saved results that differ from the
     // page: nothing entered yet -> loaded; otherwise the student chooses.
     // Returns "skip" | "offline" | "error" | "stale" | "none" | "same" | "keep" | "loaded".
+    // The same spinner while a marksheet is made, until the browser starts the download.
+    let downloadSpinnerSince = 0;
+    let downloadSpinnerTimer = 0;
+    let downloadSpinnerFocus = null;
+    // Resolves once the spinner is on the screen (drawing the marksheet keeps the page busy).
+    function showDownloadSpinner(text) {
+      const overlay = document.getElementById("prn-loading");
+      window.clearTimeout(downloadSpinnerTimer);
+      window.clearTimeout(prnLoadingTimer);
+      if (overlay.hidden) {
+        downloadSpinnerSince = Date.now();
+        downloadSpinnerFocus = document.activeElement;
+      }
+      document.getElementById("prn-loading-title").textContent = "Preparing your marksheet…";
+      document.getElementById("prn-loading-text").textContent = text;
+      document.getElementById("prn-loading-skip").hidden = true;
+      overlay.hidden = false;
+      document.getElementById("prn-loading-box").focus({ preventScroll: true });
+      return new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+        setTimeout(resolve, 250);            // a tab in the background draws no frames
+      });
+    }
+
+    function hideDownloadSpinner({ now = false } = {}) {
+      window.clearTimeout(downloadSpinnerTimer);
+      const done = () => {
+        document.getElementById("prn-loading").hidden = true;
+        if (downloadSpinnerFocus && downloadSpinnerFocus.isConnected && downloadSpinnerFocus !== document.body) {
+          downloadSpinnerFocus.focus({ preventScroll: true });
+        }
+        downloadSpinnerFocus = null;
+      };
+      const left = 500 - (Date.now() - downloadSpinnerSince);   // not just a flash
+      if (now || left <= 0) done(); else downloadSpinnerTimer = window.setTimeout(done, left);
+    }
+
     // The spinner while the results of an entered PRN are fetched. If the college's server is slow,
     // a button lets the person go on; the results still load when they arrive.
     let prnLoadingTimer = 0;
     let prnLoadingSince = 0;
     function showPrnLoading(prn) {
       const overlay = document.getElementById("prn-loading");
+      window.clearTimeout(downloadSpinnerTimer);
+      document.getElementById("prn-loading-title").textContent = "Loading details…";
       document.getElementById("prn-loading-text").textContent = `Getting the saved results of PRN ${prn}`;
       document.getElementById("prn-loading-skip").hidden = true;
       overlay.hidden = false;
@@ -10242,9 +10296,13 @@ main{width:min(1120px,calc(100% - 32px));margin-top:18px}@media(max-width:600px)
       cloud.busy = "saving";
       updateCloudBar();
       let result;
+      if (kind === "download") showDownloadSpinner("Saving your results to the college");
       try {
         result = await cloudRequest(null, payload);
+        // Saved: the spinner stays while the marksheet is made. Otherwise a question or message follows.
+        if (kind === "download" && !result.ok) hideDownloadSpinner({ now: true });
       } catch {
+        if (kind === "download") hideDownloadSpinner({ now: true });
         cloud.busy = "";
         updateCloudBar();
         showSnackbar(kind === "download"
@@ -11804,7 +11862,7 @@ pdfPanel.addEventListener('click',e=>{
 // A4 SEMESTER GRADE REPORT — identical layout to the SGPA & CGPA Calculator.
 // Layout is defined at 200 DPI; pixelScale renders the same layout sharper.
 // =====================================================================
-const SAFE_EXPORT_DPI=200, JPG_EXPORT_DPI=300, PREVIEW_PIXEL_SCALE=0.8;
+const SAFE_EXPORT_DPI=200, JPG_EXPORT_DPI=400, LOW_EXPORT_DPI=300, PREVIEW_PIXEL_SCALE=0.8;
 const REPORT_FONT_STACK='Carlito, Calibri, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const REPORT_TEXT_SCALES=[1.3,1.24,1.18,1.12,1.06,1.0,0.95];
 let reportTextScale=1.3;
@@ -12029,7 +12087,9 @@ function toBlob(canvas,mime,quality=.97){return new Promise((res,rej)=>canvas.to
 function saveBlob(blob,file){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)}
 function safeFilePart(v){return String(v).normalize('NFC').toUpperCase().replace(/[^A-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,44)}
 function filename(sem,ext){return `${safeFilePart(STATE.prn)}_${safeFilePart(student().n)}_SEM${sem}.${ext}`}
-async function jpegSheet(sid){await templateLogo.decode().catch(()=>{});const c=drawSheet(sid,JPG_EXPORT_DPI/SAFE_EXPORT_DPI);return{bytes:new Uint8Array(await(await withJpegDpi(await toBlob(c,'image/jpeg',.95),JPG_EXPORT_DPI)).arrayBuffer()),width:c.width,height:c.height}}
+async function jpegSheet(sid,dpi=JPG_EXPORT_DPI){await templateLogo.decode().catch(()=>{});
+  try{const c=drawSheet(sid,dpi/SAFE_EXPORT_DPI),width=c.width,height=c.height,blob=await withJpegDpi(await toBlob(c,'image/jpeg',.95),dpi);c.width=c.height=0;return{bytes:new Uint8Array(await blob.arrayBuffer()),width,height}}
+  catch(e){if(dpi<=LOW_EXPORT_DPI)throw e;console.warn(e);return jpegSheet(sid,LOW_EXPORT_DPI)}} // too little memory: a smaller picture
 // Build a standards-compliant A4 PDF with one image per page. No network/CDN needed.
 function pdfOfJpegs(jpegs){const enc=new TextEncoder(),chunks=[],offsets=[0];let cursor=0;const push=b=>{chunks.push(b);cursor+=b.length},txt=s=>push(enc.encode(s));
 const N=jpegs.length,last=2+3*N;txt('%PDF-1.4\n%StandaloneMarksheet\n');const kids=jpegs.map((_,i)=>`${3+3*i} 0 R`).join(' ');
@@ -12037,7 +12097,7 @@ function object(n,d,stream){offsets[n]=cursor;txt(`${n} 0 obj\n`);if(stream){txt
 object(1,'<< /Type /Catalog /Pages 2 0 R >>');object(2,`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
 jpegs.forEach((img,i)=>{const p=3+3*i,im=p+1,co=p+2;object(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.2756 841.8898] /Resources << /XObject << /Im${i} ${im} 0 R >> >> /Contents ${co} 0 R >>`);object(im,`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>`,img.bytes);const op=enc.encode(`q\n595.2756 0 0 841.8898 0 0 cm\n/Im${i} Do\nQ\n`);object(co,`<< /Length ${op.length} >>`,op)});
 const xref=cursor;txt(`xref\n0 ${last+1}\n0000000000 65535 f \n`);for(let i=1;i<=last;i++)txt(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);txt(`trailer\n<< /Size ${last+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);return new Blob(chunks,{type:'application/pdf'});}
-let busy=false;async function downloadSemester(sem,type){if(busy||!student())return;if(type==='pdf'&&!(await window.confirmPdfDownload({semester:sem,fromSemester:startSem(student())})))return;if(busy||!student())return;busy=true;toast('Preparing provisional marksheet…');try{await ensureReportWebFonts();const image=await jpegSheet(sem);const blob=type==='pdf'?pdfOfJpegs([image]):new Blob([image.bytes],{type:'image/jpeg'});saveBlob(blob,filename(sem,type));toast(`Semester ${sem} ${type.toUpperCase()} downloaded.`)}catch(e){console.error(e);toast('Export failed: '+(e.message||e))}finally{busy=false}}
+let busy=false;async function downloadSemester(sem,type){if(busy||!student())return;if(type==='pdf'&&!(await window.confirmPdfDownload({semester:sem,fromSemester:startSem(student())})))return;if(busy||!student())return;busy=true;try{await window.showDownloadSpinner(`Creating the Semester ${sem} ${type.toUpperCase()}`);await ensureReportWebFonts();const image=await jpegSheet(sem);const blob=type==='pdf'?pdfOfJpegs([image]):new Blob([image.bytes],{type:'image/jpeg'});saveBlob(blob,filename(sem,type));toast(`Semester ${sem} ${type.toUpperCase()} downloaded.`)}catch(e){console.error(e);toast('Export failed: '+(e.message||e))}finally{busy=false;window.hideDownloadSpinner()}}
 $('report-pdf').addEventListener('click',()=>downloadSemester(STATE.reportSem,'pdf'));
 
 window.GradePortal={root:PROOT,rowsFor:sid=>rowsFor(sid),drawSheet:(sid,s)=>drawSheet(sid,s),semesterExamination:sid=>semesterExamination(sid),liveRecord:sid=>liveRecord(sid),storedRecord:sid=>recordsStatus(sid),setStudent:prn=>{STATE.prn=prn}};
